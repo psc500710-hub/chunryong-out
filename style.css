@@ -180,3 +180,9 @@ body.noside .sidetab{display:none}
 .mapbtn.navbtn{background:#2b4a6f;color:#fff;border-color:#2b4a6f;font-weight:700}
 
 .hm-g button.nav{background:#2f6b4f} .hm-g button.nav small{color:#d4eadf}
+
+.navpick{padding:16px;display:flex;flex-direction:column;gap:8px}
+.navpick h2{margin:0}
+.navpick button{font-size:19px;font-weight:700;padding:15px;border-radius:14px;background:#fff;border-color:#bdbdbd}
+.navpick button.cancel{font-size:15px;font-weight:400;background:var(--btn)}
+.camtop #camCloud.on{background:rgba(60,150,90,.9);border-color:#6c6}
