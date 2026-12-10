@@ -95,6 +95,8 @@
       else if (fl >= mf) bad.push(h);
       else low.push(h);
     });
+    var mapQ = cleanForForm(v);
+    var mapRow = '<div class="maps">' + mapLinks(mapQ) + '</div>';
     var flTxt = fl == null ? '' : '<div class="floor">🏢 이 주소는 ' + (fl === 0 ? '지하' : fmt(fl) + '층') + '</div>';
     var card = function (h) {
       var why = (h.it.reasons || []).join(' · ') || '이유 없음';
@@ -107,18 +109,27 @@
     };
     if (bad.length) {
       r.className = 'result bad';
-      r.innerHTML = '<div class="big">🔴 제외 단지</div>' + flTxt + bad.map(card).join('');
+      r.innerHTML = '<div class="big">🔴 제외 단지</div>' + flTxt + mapRow + bad.map(card).join('');
     } else if (warn.length) {
       r.className = 'result warn';
-      r.innerHTML = '<div class="big">🟡 층 확인</div><div>주소에 층(호수)이 없어요. 아래 층 이상이면 제외예요.</div>' + warn.map(card).join('');
+      r.innerHTML = '<div class="big">🟡 층 확인</div><div>주소에 층(호수)이 없어요. 아래 층 이상이면 제외예요.</div>' + mapRow + warn.map(card).join('');
     } else if (low.length) {
       r.className = 'result ok';
-      r.innerHTML = '<div class="big">🟢 괜찮음</div>' + flTxt + '<div>제외 층보다 낮아요.</div>' + low.map(card).join('');
+      r.innerHTML = '<div class="big">🟢 괜찮음</div>' + flTxt + '<div>제외 층보다 낮아요.</div>' + mapRow + low.map(card).join('');
     } else {
       r.className = 'result ok';
       r.innerHTML = '<div class="big">🟢 괜찮음</div>' + flTxt + '<div>내 제외 단지 목록(' + fmt(items.length) + '곳)에 없어요.</div>' +
+        mapRow +
         '<button type="button" id="btnAddFrom" title="이 주소를 새 제외 단지로 넣어요">＋ 이 주소를 제외 단지로 추가</button>';
     }
+  }
+  // 지도 열기: 네이버 지도 · 카카오맵 (폰에 앱이 있으면 앱으로 열려요)
+  function mapLinks(q) {
+    q = String(q || '').trim();
+    if (!q) return '';
+    var e = encodeURIComponent(q);
+    return '<a class="mapbtn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' + e + '" title="네이버 지도에서 이 주소를 찾아요">🗺 네이버 지도</a>' +
+      '<a class="mapbtn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/' + e + '" title="카카오맵에서 이 주소를 찾아요">🗺 카카오맵</a>';
   }
   function cleanForForm(s) { // 동·호수 빼고 주소 일부만
     return String(s).replace(/\d+\s*-\s*\d+\s*호?/g, '').replace(/[a-zA-Z]?\d+[a-zA-Z]?\s*(동|호|층)/g, '').replace(/\s+/g, ' ').trim();
@@ -160,12 +171,14 @@
       return '<li data-id="' + esc(it.id) + '" title="눌러서 고치거나 지워요"><div class="nm">🔴 ' + esc(it.name) + '</div>' +
         (it.addr ? '<div class="ad">' + esc(it.addr) + '</div>' : '') +
         (+it.minFloor ? '<div class="ad">🪜 ' + fmt(it.minFloor) + '층부터 제외</div>' : '') +
+        '<div class="maps">' + mapLinks(it.addr ? it.addr + ' ' + it.name : it.name) + '</div>' +
         '<div class="tags">' + (it.reasons || []).map(function (r) { return '<span class="tag">' + esc(r) + '</span>'; }).join('') + '</div></li>';
     }).join('');
     $('empty').style.display = items.length ? 'none' : '';
   }
   $('q').addEventListener('input', renderList);
   $('list').addEventListener('click', function (e) {
+    if (e.target.closest('a')) return; // 지도 단추는 지도만 열기
     var li = e.target.closest('li'); if (!li) return;
     openForm(items.find(function (x) { return x.id === li.dataset.id; }));
   });
@@ -290,6 +303,20 @@
     if (!items.length) { toast('지울 목록이 없어요.'); return; }
     if (!confirm('목록 ' + fmt(items.length) + '곳을 모두 지울까요? 되돌릴 수 없어요.\n(먼저 [파일로 저장]을 해 두면 안전해요)')) return;
     items = []; save(); check(); toast('모두 지웠어요.');
+  };
+
+  // ---------- 동료에게 앱 알려 주기 (QR) ----------
+  var APP_URL = 'https://psc500710-hub.github.io/chunryong-out/';
+  $('appUrl').textContent = APP_URL;
+  try { $('qr').innerHTML = window.QR.svg(APP_URL); } catch (e) { $('qr').textContent = 'QR을 만들지 못했어요.'; }
+  $('btnCopyUrl').onclick = function () {
+    var done = function () { toast('앱 주소를 복사했어요.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(APP_URL).then(done, function () { fallbackCopy(APP_URL); done(); });
+    else { fallbackCopy(APP_URL); done(); }
+  };
+  $('btnShareUrl').onclick = function () {
+    if (navigator.share) navigator.share({ title: '천룡인아웃', text: '배달 제외 단지 확인 앱 천룡인아웃', url: APP_URL }).catch(function () {});
+    else $('btnCopyUrl').click();
   };
 
   // ---------- 알림 ----------
