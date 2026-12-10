@@ -198,12 +198,16 @@
   function showTab(name) {
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.dataset.tab === name); });
     document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'tab-' + name); });
+    document.body.classList.toggle('at-home', name === 'home');
+    window.scrollTo(0, 0);
   }
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { showTab(b.dataset.go); }; });
+  $('goCam').onclick = function () { shoot('free'); };
   document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showTab(t.dataset.tab); }; });
 
   // ---------- 목록 ----------
   function renderList() {
-    $('cnt').textContent = fmt(items.length);
+    $('cnt').textContent = fmt(items.length); $('hcnt').textContent = fmt(items.length);
     var q = norm($('q').value), ul = $('list');
     var show = items.filter(function (it) {
       return !q || norm([it.name, it.alias, it.addr, (it.reasons || []).join(' '), it.memo].join(' ')).indexOf(q) >= 0;
@@ -539,7 +543,7 @@
 
   // ---------- 🔑 비번 탭 ----------
   function renderCodes() {
-    $('ccnt').textContent = fmt(codes.length);
+    $('ccnt').textContent = fmt(codes.length); $('hccnt').textContent = fmt(codes.length);
     var q = norm($('cq').value);
     var show = codes.filter(function (c) { return !q || norm([c.name, c.addr, c.memo].join(' ')).indexOf(q) >= 0; })
       .sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
@@ -653,7 +657,7 @@
   // ---------- 공유하기로 받은 주소 ----------
   var p = new URLSearchParams(location.search);
   var shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
-  if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); }
+  if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); showTab('check'); }
 
   renderList(); renderCodes(); check();
 
