@@ -141,3 +141,28 @@ body.camopen{overflow:hidden}
 .camlast:not(.has) img{visibility:hidden}
 .camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}
 .camflash.on{opacity:.85}
+/* ◀ 옆 바로가기 판 */
+:root{--sd-op:1;--sd-sz:1}
+.sidetab{position:fixed;right:0;top:42%;z-index:40;width:calc(26px * var(--sd-sz));height:calc(74px * var(--sd-sz));padding:0;border-radius:14px 0 0 14px;background:#1d2b45;color:#fff;border:0;opacity:var(--sd-op);box-shadow:-2px 2px 8px rgba(0,0,0,.25);font-size:calc(13px * var(--sd-sz))}
+body.sideopen .sidetab span{display:inline-block;transform:scaleX(-1)}
+body.camopen .sidetab{display:none}
+.sideback{position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.15)}
+.side{position:fixed;right:0;top:50%;z-index:42;transform:translate(105%,-50%);transition:transform .2s;width:calc(176px * var(--sd-sz));max-height:88vh;overflow:auto;background:rgba(29,43,69,var(--sd-op));color:#fff;border-radius:18px 0 0 18px;padding:10px 8px 12px;box-shadow:-4px 4px 18px rgba(0,0,0,.3)}
+body.sideopen .side{transform:translate(0,-50%)}
+body.sideopen .sidetab{right:calc(176px * var(--sd-sz))}
+.sd-h{font-size:12px;color:#c9cfdc;margin:4px 4px 6px;font-weight:700}
+.sd-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.sd-g button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;background:rgba(255,255,255,.95);color:#1d2b45;border:0;font-size:calc(11.5px * var(--sd-sz));font-weight:700;white-space:nowrap;overflow:hidden}
+.sd-g button span{font-size:calc(24px * var(--sd-sz));line-height:1.15}
+.sd-g button span img{width:calc(26px * var(--sd-sz));height:calc(26px * var(--sd-sz));border-radius:6px;display:block}
+.sd-g button.on{background:#f2c230}
+.sd-none{grid-column:1/-1;font-size:12px;color:#c9cfdc;margin:0 4px}
+.sd-edit{width:100%;font-size:13px;padding:8px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.setbox{border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin:6px 0 10px}
+.setbox input{padding:0;border:0;background:none}
+body.noside .sidetab{display:none}
+#tab-set button#setApps{width:100%}
+.apppick{display:flex;flex-wrap:wrap;gap:6px}
+.appfrm{padding:16px}
+.camtop #camAuto.on{background:rgba(242,194,48,.9);color:#222;border-color:#f2c230}
+.sd-g button{text-overflow:ellipsis}
