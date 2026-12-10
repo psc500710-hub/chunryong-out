@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>천룡인아웃</title>
+<meta name="description" content="천룡인아웃 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="천룡인아웃">
+<meta name="application-name" content="천룡인아웃">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><img src="icon.svg" alt="" class="logo"> 천룡인아웃 <small class="sub">제외 단지 확인</small></h1>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="check" title="배달 주소가 내 제외 단지인지 확인해요">주소 확인</button>
+    <button class="tab" data-tab="list" title="내가 피하는 단지 목록을 보고 고쳐요">내 목록 <span id="cnt" class="badge">0</span></button>
+    <button class="tab" data-tab="share" title="목록을 파일·글자로 내보내고 동료 목록을 가져와요">나누기</button>
+    <button class="tab" data-tab="help" title="쓰는 법을 짧게 알려 드려요">도움말</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 주소 확인 -->
+  <section id="tab-check" class="pane on">
+    <button id="btnPaste" class="big" title="배달 앱에서 복사한 주소를 붙여 넣고 바로 확인해요">📋 붙여넣기</button>
+    <textarea id="addr" rows="3" placeholder="여기에 배달 주소를 붙여 넣으세요&#10;(예: 서울 강남구 도곡로 123 래미안 101동 1203호)" title="주소를 붙여 넣거나 직접 적으면 바로 확인해요"></textarea>
+    <div class="row">
+      <button id="btnCheck" title="적어 넣은 주소를 다시 확인해요">확인</button>
+      <button id="btnClear" title="주소 칸을 비워요">지우기</button>
+    </div>
+    <div id="result" class="result idle">주소를 넣으면 여기에 결과가 크게 나와요.</div>
+    <p class="note">※ 배달 앱은 건드리지 않아요. 수락·거절은 라이더님이 직접 하세요.</p>
+  </section>
+
+  <!-- 내 목록 -->
+  <section id="tab-list" class="pane">
+    <div class="row">
+      <button id="btnAdd" class="primary" title="새 제외 단지를 목록에 넣어요">＋ 단지 추가</button>
+      <input id="q" type="search" placeholder="목록에서 찾기" title="단지 이름·주소·이유로 목록을 찾아요">
+    </div>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="note">아직 목록이 비었어요. [＋ 단지 추가]를 누르세요.</p>
+  </section>
+
+  <!-- 나누기 -->
+  <section id="tab-share" class="pane">
+    <h2>내보내기</h2>
+    <div class="col">
+      <button id="btnExportFile" title="목록을 파일(.json)로 저장해요. 카톡 등으로 보내면 돼요">💾 파일로 저장</button>
+      <button id="btnShareFile" title="폰의 공유하기로 목록 파일을 바로 보내요">📤 공유하기로 보내기</button>
+      <button id="btnCopyText" title="목록을 글자로 복사해요. 카톡 대화창에 붙여 넣으면 돼요">📝 글자로 복사</button>
+    </div>
+    <h2>가져오기</h2>
+    <div class="col">
+      <button id="btnImportFile" title="동료가 보낸 목록 파일(.json)을 열어 합쳐요">📂 파일 열기</button>
+      <input id="fileIn" type="file" accept=".json,application/json,text/plain" hidden>
+      <textarea id="importText" rows="4" placeholder="동료가 보낸 목록 글자를 여기에 붙여 넣으세요" title="동료가 글자로 보낸 목록을 붙여 넣는 칸이에요"></textarea>
+      <button id="btnImportText" title="붙여 넣은 글자 목록을 내 목록에 합쳐요">⤵ 글자 목록 합치기</button>
+    </div>
+    <p class="note">가져오면 내 목록에 <b>합쳐져요</b>(같은 단지는 한 번만). 내 목록은 지워지지 않아요.</p>
+    <h2>전체 지우기</h2>
+    <button id="btnWipe" class="danger" title="내 목록을 모두 지워요. 되돌릴 수 없어요">🗑 목록 모두 지우기</button>
+  </section>
+
+  <!-- 도움말 -->
+  <section id="tab-help" class="pane">
+    <ol class="help">
+      <li><b>내 목록</b>에서 [＋ 단지 추가] → 단지 이름, 주소 일부, 이유를 고르고 저장.</li>
+      <li>배달 앱에서 주소를 <b>길게 눌러 복사</b>.</li>
+      <li>이 앱 <b>주소 확인</b>에서 [📋 붙여넣기] → 🔴 제외 단지 / 🟢 괜찮음 이 크게 나와요.</li>
+      <li><b>공유로 바로 받기(안드로이드)</b>: 홈 화면에 설치한 뒤, 배달 앱이나 지도·문자에서 주소 <b>공유</b> → 목록에서 <b>천룡인아웃</b>을 고르면 바로 판정해요. (공유 단추가 없는 화면은 복사 → 붙여넣기)</li>
+      <li><b>나누기</b>에서 목록을 파일·글자로 동료와 주고받아요.</li>
+    </ol>
+    <h2>홈 화면에 넣기</h2>
+    <ul class="help">
+      <li><b>안드로이드(크롬)</b>: 오른쪽 위 ⋮ → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>) → <b>설치</b>. 앱 서랍에 '천룡인아웃'이 생겨요.</li>
+      <li><b>아이폰(사파리)</b>: 아래 공유 단추 □↑ → <b>홈 화면에 추가</b></li>
+    </ul>
+    <h2>알아 두세요</h2>
+    <ul class="help">
+      <li>목록은 <b>이 폰 안에만</b> 저장돼요. 폰을 바꾸기 전에 [나누기 → 파일로 저장] 하세요.</li>
+      <li>띄어쓰기, '아파트/APT', 동·호수 숫자, 괄호는 무시하고 비교해요. 도로명(도곡로 123)·지번(도곡동 467-1)·단지명 어느 것으로 적어도 돼요.</li>
+      <li><b>엘리베이터 없는 빌라</b>: 이유에서 '엘리베이터 없음(계단)'을 고르고 <b>몇 층부터 제외</b>에 4를 적으면, 401호·4층 이상만 🔴, 3층 이하는 🟢, 호수가 없으면 🟡 로 나와요.</li>
+      <li>이름이 여러 개인 단지는 <b>다른 이름</b> 칸에 쉼표로 적어 두세요.</li>
+      <li>배민·쿠팡이츠·요기요 앱은 건드리지 않아요(약관 위반·계정 정지 위험 없음).</li>
+    </ul>
+  </section>
+</main>
+
+<!-- 추가/고치기 창 -->
+<dialog id="dlg">
+  <form id="frm" method="dialog">
+    <h2 id="dlgTitle">단지 추가</h2>
+    <label>단지 이름 <small>(꼭)</small>
+      <input id="fName" required placeholder="예: 래미안 대치팰리스" title="아파트·단지 이름을 적어요">
+    </label>
+    <label>다른 이름 <small>(쉼표로 여러 개)</small>
+      <input id="fAlias" placeholder="예: 래대팰, 대치래미안" title="배달 앱에 다르게 나오는 이름이 있으면 적어요">
+    </label>
+    <label>주소 일부
+      <input id="fAddr" placeholder="예: 강남구 도곡로 123" title="도로명·번지 등 주소 일부. 이름이 안 나와도 주소로 찾아요">
+    </label>
+    <div class="lbl">이유 <small>(여러 개 골라도 돼요)</small></div>
+    <div id="reasons" class="chips"></div>
+    <label>🪜 몇 층부터 제외 <small>(엘리베이터 없는 빌라 등 · 비우면 층 상관없이 제외)</small>
+      <input id="fFloor" type="text" inputmode="numeric" placeholder="예: 4 → 4층 이상만 제외" title="이 층 이상일 때만 제외해요. 주소의 '401호', '4층'에서 층을 읽어요">
+    </label>
+    <label>메모
+      <textarea id="fMemo" rows="2" placeholder="예: 후문 경비실에 이름 적고 걸어서 5분" title="기억해 둘 내용을 적어요"></textarea>
+    </label>
+    <div class="row end">
+      <button type="button" id="btnDel" class="danger" title="이 단지를 목록에서 지워요">지우기</button>
+      <span class="grow"></span>
+      <button type="button" id="btnCancel" title="저장하지 않고 닫아요">취소</button>
+      <button type="submit" id="btnSave" class="primary" title="이 내용으로 저장해요">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
