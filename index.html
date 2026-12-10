@@ -7,17 +7,17 @@
 <meta name="description" content="배다른민족 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=21" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=21">
+<link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="at-home">
 <header class="top">
-  <h1><img src="icon.svg?v=21" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
+  <h1><img src="icon.svg?v=22" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
   <nav class="tabs" role="tablist">
     <button class="tab home" data-tab="home" title="첫 화면(큰 단추 모음)으로 가요" aria-label="첫 화면">🏠</button>
     <button class="tab" data-tab="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 확인해요">👑 확인</button>
@@ -32,14 +32,15 @@
   <!-- 첫 화면 -->
   <section id="tab-home" class="pane on">
     <div class="hm-top">
-      <img src="icon.svg?v=21" alt="" class="hm-logo">
+      <img src="icon.svg?v=22" alt="" class="hm-logo">
       <div class="hm-name">배다른민족</div>
       <small>라이더를 위한 도우미 · 배달 앱은 건드리지 않아요</small>
     </div>
     <div class="hm-g">
       <button class="hm-w cam" id="goCam" title="사진을 찍으면 시간·날짜·주소·작은 지도가 사진에 찍혀요(타임마크처럼). 손전등도 돼요"><span class="i">📷</span><span><b>위치 카메라</b><br><small>시간 · 주소 · 지도가 찍혀요</small></span></button>
-      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=21" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
+      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=22" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
       <button class="hm-w nav" id="goNav" title="배달 앱에서 복사해 둔 주소로 내비 길안내를 바로 시작해요"><span class="i">🧭</span><span><b>원터치 길안내</b><br><small id="goNavSub">복사한 주소로</small></span></button>
+      <button data-go="money" title="배민 · 쿠팡 · 요기요 배달료를 적고 오늘 · 이번 주 · 이번 달 합계를 봐요"><span class="i">💰</span><b>수입 장부</b><small id="hMoney">오늘 0원</small></button>
       <button data-go="list" title="내가 피하는 단지 목록을 보고 고쳐요"><span class="i">📋</span><b>내 목록</b><small><span id="hcnt">0</span>곳</small></button>
       <button data-go="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요"><span class="i">🔑</span><b>현관 비번</b><small><span id="hccnt">0</span>곳</small></button>
       <button id="goHere" title="지금 서 있는 곳(방금 배달한 곳)을 바로 제외 단지로 넣어요"><span class="i">📍</span><b>여기 제외</b><small>방금 배달한 곳</small></button>
@@ -119,6 +120,40 @@
     <p class="note">가져오면 내 목록에 <b>합쳐져요</b>(같은 단지는 한 번만). 내 목록은 지워지지 않아요.</p>
     <h2>전체 지우기</h2>
     <button id="btnWipe" class="danger" title="내 목록을 모두 지워요. 되돌릴 수 없어요">🗑 목록 모두 지우기</button>
+  </section>
+
+  <!-- 💰 수입 장부 -->
+  <section id="tab-money" class="pane">
+    <div class="mtop">
+      <div class="mt-today"><small>오늘 번 돈</small><b id="mToday">0원</b><small id="mTodayN">0건</small></div>
+      <div class="mt-side"><div><small>이번 주</small><b id="mWeek">0원</b></div><div><small>이번 달</small><b id="mMonth">0원</b></div></div>
+    </div>
+    <h2>＋ 한 건 적기</h2>
+    <div id="mPlat" class="chips mplat">
+      <button type="button" class="chip on" data-p="baemin" title="배민커넥트 배달료로 적어요">🛵 배민</button>
+      <button type="button" class="chip" data-p="coupang" title="쿠팡이츠 배달료로 적어요">🚚 쿠팡</button>
+      <button type="button" class="chip" data-p="yogiyo" title="요기요 배달료로 적어요">🍽 요기요</button>
+      <button type="button" class="chip" data-p="etc" title="그 밖의 수입(대행·팁 등)으로 적어요">➕ 기타</button>
+    </div>
+    <div class="row">
+      <input id="mAmt" type="text" inputmode="numeric" placeholder="금액 (예: 3,500)" title="이번 배달료를 원 단위로 적어요" autocomplete="off">
+      <button type="button" id="mAdd" class="primary" title="이 금액을 장부에 넣어요">넣기</button>
+    </div>
+    <div id="mQuick" class="mquick" title="자주 받는 금액을 한 번에 넣어요"></div>
+    <input id="mMemo" placeholder="메모 (안 적어도 돼요 · 예: 비 할증)" title="이 건에 대한 메모">
+    <h2>합계 보기</h2>
+    <div id="mRange" class="chips">
+      <button type="button" class="chip on" data-r="day" title="오늘 적은 것만 봐요">오늘</button>
+      <button type="button" class="chip" data-r="week" title="이번 주(월요일부터) 것을 봐요">이번 주</button>
+      <button type="button" class="chip" data-r="month" title="이번 달 것을 봐요">이번 달</button>
+      <button type="button" class="chip" data-r="all" title="적은 것 모두 봐요">전체</button>
+    </div>
+    <div id="mSum" class="msum"></div>
+    <ul id="mList" class="mlist"></ul>
+    <div class="row">
+      <button type="button" id="mCsv" title="장부를 엑셀에서 열 수 있는 파일(CSV)로 저장해요">📊 엑셀 파일로 저장</button>
+    </div>
+    <p class="note">※ 장부는 이 폰에만 저장돼요. 배달 앱 금액을 자동으로 가져오지는 않아요(배달 앱은 건드리지 않아요).</p>
   </section>
 
   <!-- ⚙ 설정 -->
@@ -317,7 +352,7 @@
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="qr.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
