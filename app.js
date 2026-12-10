@@ -1028,7 +1028,7 @@
     { k: 'cam', name: '카메라', ic: '📷' }, { k: 'nav', name: '길안내', ic: '🧭' }, { k: 'check', name: '천룡인', img: 'chunryong.svg?v=18' },
     { k: 'paste', name: '붙여넣기', ic: '📋' }, { k: 'code', name: '현관 비번', ic: '🔑' },
     { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
-    { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
+    { k: 'money', name: '수입 장부', ic: '💰' }, { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
     { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
   ];
   var APP_PRESETS = [ // 다른 앱 (플레이스토어에서 확인한 패키지 이름, 2026-12-10)
@@ -1127,6 +1127,87 @@
     }).catch(function () { toast('손전등을 켜지 못했어요. 카메라 허용을 확인해 주세요.'); });
   }
 
+  // ---------- 💰 수입 장부 (직접 적기 · 이 폰에만) ----------
+  var MONEY_KEY = 'exclDanji.money.v1';
+  var PLAT = { baemin: '🛵 배민', coupang: '🚚 쿠팡', yogiyo: '🍽 요기요', etc: '➕ 기타' };
+  var money; try { money = JSON.parse(localStorage.getItem(MONEY_KEY)) || []; } catch (e) { money = []; }
+  var mPlat = localStorage.getItem('exclDanji.mPlat') || 'baemin', mRange = 'day';
+  function saveMoney() { localStorage.setItem(MONEY_KEY, JSON.stringify(money)); }
+  function won(n) { return fmt(n) + '원'; }
+  function dayStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); }
+  function rangeStart(r) {
+    var now = new Date();
+    if (r === 'day') return dayStart(now);
+    if (r === 'week') { var w = new Date(dayStart(now)); w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); return w.getTime(); } // 월요일부터
+    if (r === 'month') return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    return 0;
+  }
+  function inRange(r) { var s = rangeStart(r); return money.filter(function (m) { return m.t >= s; }); }
+  function total(list) { return list.reduce(function (a, m) { return a + m.a; }, 0); }
+  function renderMoney() {
+    var td = inRange('day');
+    $('mToday').textContent = won(total(td)); $('mTodayN').textContent = fmt(td.length) + '건';
+    $('mWeek').textContent = won(total(inRange('week'))); $('mMonth').textContent = won(total(inRange('month')));
+    $('hMoney').textContent = '오늘 ' + won(total(td));
+    document.querySelectorAll('#mPlat .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.p === mPlat); });
+    document.querySelectorAll('#mRange .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.r === mRange); });
+    // 자주 넣은 금액 (이 앱 기준 최근 많이 쓴 것) · 처음엔 보기 금액
+    var cnt = {}; money.slice(-200).forEach(function (m) { if (m.p === mPlat) cnt[m.a] = (cnt[m.a] || 0) + 1; });
+    var qs = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 6).map(Number);
+    [3000, 3500, 4000, 4500, 5000, 6000].forEach(function (a) { if (qs.length < 6 && qs.indexOf(a) < 0) qs.push(a); });
+    qs.sort(function (a, b) { return a - b; });
+    $('mQuick').innerHTML = qs.map(function (a) { return '<button type="button" data-qa="' + a + '" title="' + won(a) + '을 바로 넣어요">' + fmt(a) + '</button>'; }).join('');
+    var list = inRange(mRange), byP = {};
+    list.forEach(function (m) { byP[m.p] = (byP[m.p] || 0) + m.a; });
+    var days = {}; list.forEach(function (m) { days[dayStart(m.t)] = 1; });
+    var nd = Object.keys(days).length;
+    $('mSum').innerHTML = '<div class="ms-big">합계 <b>' + won(total(list)) + '</b> <small>' + fmt(list.length) + '건' +
+      (list.length ? ' · 한 건 평균 ' + won(Math.round(total(list) / list.length)) : '') + (mRange !== 'day' && nd ? ' · 하루 평균 ' + won(Math.round(total(list) / nd)) : '') + '</small></div>' +
+      Object.keys(PLAT).filter(function (p) { return byP[p]; }).map(function (p) {
+        return '<div class="ms-row"><span>' + PLAT[p] + '</span><b>' + won(byP[p]) + '</b><small>' + fmt(list.filter(function (m) { return m.p === p; }).length) + '건</small></div>';
+      }).join('');
+    var show = list.slice().reverse().slice(0, 300);
+    $('mList').innerHTML = show.map(function (m) {
+      var d = new Date(m.t);
+      var when = (mRange === 'day' ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      return '<li><span class="ml-t">' + when + '</span><span class="ml-p">' + PLAT[m.p] + '</span><b>' + won(m.a) + '</b>' +
+        (m.m ? '<small class="ml-m">' + esc(m.m) + '</small>' : '') +
+        '<button type="button" class="mini" data-mdel="' + m.id + '" title="이 건을 장부에서 지워요">지우기</button></li>';
+    }).join('') || '<li class="note">아직 적은 것이 없어요.</li>';
+  }
+  function addMoney(a) {
+    a = Math.round(+a || 0);
+    if (a <= 0) { toast('금액을 적어 주세요.'); $('mAmt').focus(); return; }
+    if (a > 1000000) { toast('금액이 너무 커요. 다시 확인해 주세요.'); return; }
+    money.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), p: mPlat, a: a, m: $('mMemo').value.trim().slice(0, 40) });
+    saveMoney(); $('mAmt').value = ''; $('mMemo').value = '';
+    renderMoney(); toast('💰 ' + PLAT[mPlat] + ' ' + won(a) + ' 넣었어요 · 오늘 ' + won(total(inRange('day'))));
+  }
+  $('mAmt').addEventListener('input', function () { var n = this.value.replace(/[^\d]/g, '').slice(0, 7); this.value = n ? fmt(+n) : ''; });
+  $('mAmt').addEventListener('keydown', function (e) { if (e.key === 'Enter') addMoney(this.value.replace(/,/g, '')); });
+  $('mAdd').onclick = function () { addMoney($('mAmt').value.replace(/,/g, '')); };
+  $('mQuick').addEventListener('click', function (e) { var b = e.target.closest('[data-qa]'); if (b) addMoney(b.dataset.qa); });
+  $('mPlat').addEventListener('click', function (e) { var c = e.target.closest('[data-p]'); if (!c) return; mPlat = c.dataset.p; localStorage.setItem('exclDanji.mPlat', mPlat); renderMoney(); });
+  $('mRange').addEventListener('click', function (e) { var c = e.target.closest('[data-r]'); if (!c) return; mRange = c.dataset.r; renderMoney(); });
+  $('mList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mdel]'); if (!b) return;
+    var m = money.find(function (x) { return x.id === b.dataset.mdel; }); if (!m) return;
+    if (!confirm(PLAT[m.p] + ' ' + won(m.a) + ' 을(를) 지울까요?')) return;
+    money = money.filter(function (x) { return x !== m; }); saveMoney(); renderMoney(); toast('지웠어요.');
+  });
+  $('mCsv').onclick = function () {
+    if (!money.length) { toast('아직 적은 것이 없어요.'); return; }
+    var rows = [['날짜', '시간', '앱', '금액', '메모']].concat(money.map(function (m) {
+      var d = new Date(m.t);
+      return [d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()), pad2(d.getHours()) + ':' + pad2(d.getMinutes()), PLAT[m.p].replace(/^\S+\s/, ''), m.a, m.m || ''];
+    }));
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+    var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), a = document.createElement('a'), d = new Date();
+    a.href = url; a.download = '배다른민족_수입장부_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('📊 장부를 저장했어요 (다운로드 폴더)');
+  };
+
   // ---------- 알림 ----------
   var tt;
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('show'); }, 2600); }
@@ -1136,7 +1217,7 @@
   var shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); showTab('check'); }
 
-  renderList(); renderCodes(); check(); renderSide(); cloudFlush();
+  renderList(); renderCodes(); check(); renderSide(); cloudFlush(); renderMoney();
 
   // ---------- 오프라인 ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
