@@ -19,6 +19,13 @@
     renderList();
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  // 🔑 공동현관 비밀번호 (따로 저장 · 이 폰에만)
+  var CKEY = 'exclDanji.codes.v1';
+  var codes = (function () { try { var a = JSON.parse(localStorage.getItem(CKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+  function saveCodes() {
+    try { localStorage.setItem(CKEY, JSON.stringify(codes)); } catch (e) { toast('저장하지 못했어요.'); }
+    renderCodes();
+  }
 
   // ---------- 비슷하게 맞추기 ----------
   // 띄어쓰기·문장부호·'아파트/APT'·동/호/층 숫자를 지우고 비교
@@ -61,10 +68,10 @@
     if ((m = s.match(/\d{1,4}\s*-\s*(\d{3,4})(?!\d)/))) return Math.floor(+m[1] / 100);
     return null;
   }
-  function match(addr) {
+  function match(addr, list) {
     var A = norm(addr), hits = [];
     if (!A) return hits;
-    items.forEach(function (it) {
+    (list || items).forEach(function (it) {
       var how = null;
       var names = [it.name].concat(String(it.alias || '').split(/[,，、]/));
       for (var i = 0; i < names.length && !how; i++) {
@@ -122,14 +129,48 @@
         mapRow +
         '<button type="button" id="btnAddFrom" title="이 주소를 새 제외 단지로 넣어요">＋ 이 주소를 제외 단지로 추가</button>';
     }
+    // 이 주소의 공동현관 비밀번호가 있으면 같이 보여 줌 (가려진 채로)
+    var ch = match(v, codes);
+    if (ch.length) r.innerHTML += ch.map(function (h) { return codeHtml(h.it); }).join('');
   }
+  function codeHtml(c) {
+    return '<div class="codebox">🔑 <b>' + esc(c.name) + '</b> 공동현관 ' +
+      '<span class="code" data-code="' + esc(c.id) + '">●●●●</span> ' +
+      '<button type="button" class="mini" data-show="' + esc(c.id) + '" title="가려진 비밀번호를 잠깐 보여 줘요">보기</button>' +
+      (c.memo ? '<div class="memo">📝 ' + esc(c.memo) + '</div>' : '') + '</div>';
+  }
+  // 보기 단추: 8초 동안만 보여 주고 다시 가림
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-show]'); if (!b) return;
+    e.stopPropagation();
+    var c = codes.find(function (x) { return x.id === b.dataset.show; }); if (!c) return;
+    var sp = b.parentNode.querySelector('[data-code="' + c.id + '"]');
+    if (!sp) return;
+    if (sp.textContent !== '●●●●') { sp.textContent = '●●●●'; b.textContent = '보기'; return; }
+    sp.textContent = c.code; b.textContent = '가리기';
+    setTimeout(function () { sp.textContent = '●●●●'; b.textContent = '보기'; }, 8000);
+  }, true);
   // 지도 열기: 네이버 지도 · 카카오맵 (폰에 앱이 있으면 앱으로 열려요)
-  function mapLinks(q) {
-    q = String(q || '').trim();
-    if (!q) return '';
+  // it(저장한 단지)에 위치가 있으면 그 자리로 바로 열어요
+  function mapUrl(kind, q, it) {
     var e = encodeURIComponent(q);
-    return '<a class="mapbtn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' + e + '" title="네이버 지도에서 이 주소를 찾아요">🗺 네이버 지도</a>' +
-      '<a class="mapbtn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/' + e + '" title="카카오맵에서 이 주소를 찾아요">🗺 카카오맵</a>';
+    if (it && it.lat) {
+      if (kind === 'kakao') {
+        var nm = encodeURIComponent(String(it.name || '제외 단지').replace(/,/g, ' '));
+        return 'https://map.kakao.com/link/map/' + nm + ',' + it.lat + ',' + it.lng;
+      }
+      if (!it.addr) { // 네이버는 주소 검색이 더 정확해서, 주소가 없을 때만 좌표로
+        var x = it.lng * 20037508.34 / 180, y = Math.log(Math.tan((90 + it.lat) * Math.PI / 360)) / (Math.PI / 180) * 20037508.34 / 180;
+        return 'https://map.naver.com/p?c=' + x.toFixed(2) + ',' + y.toFixed(2) + ',18,0,0,0,dh';
+      }
+    }
+    return kind === 'naver' ? 'https://map.naver.com/p/search/' + e : 'https://map.kakao.com/link/search/' + e;
+  }
+  function mapLinks(q, it) {
+    q = String(q || '').trim();
+    if (!q && !(it && it.lat)) return '';
+    return '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('naver', q, it) + '" title="네이버 지도에서 이 곳을 열어요">🗺 네이버 지도</a>' +
+      '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('kakao', q, it) + '" title="카카오맵에서 이 곳을 열어요">🗺 카카오맵</a>';
   }
   function cleanForForm(s) { // 동·호수 빼고 주소 일부만
     return String(s).replace(/\d+\s*-\s*\d+\s*호?/g, '').replace(/[a-zA-Z]?\d+[a-zA-Z]?\s*(동|호|층)/g, '').replace(/\s+/g, ' ').trim();
@@ -168,11 +209,14 @@
       return !q || norm([it.name, it.alias, it.addr, (it.reasons || []).join(' '), it.memo].join(' ')).indexOf(q) >= 0;
     }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
     ul.innerHTML = show.map(function (it) {
-      return '<li data-id="' + esc(it.id) + '" title="눌러서 고치거나 지워요"><div class="nm">🔴 ' + esc(it.name) + '</div>' +
-        (it.addr ? '<div class="ad"><a class="adlink" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' +
-          encodeURIComponent(it.addr + ' ' + it.name) + '" title="누르면 이 주소가 지도(네이버 지도)로 열려요">📍 ' + esc(it.addr) + '</a></div>' : '') +
+      return '<li data-id="' + esc(it.id) + '" title="눌러서 고치거나 지워요">' +
+        (it.photo ? '<img class="thumb" src="' + it.photo + '" alt="현장 사진">' : '') +
+        '<div class="nm">🔴 ' + esc(it.name) + '</div>' +
+        (it.addr || it.lat ? '<div class="ad"><a class="adlink" target="_blank" rel="noopener" href="' +
+          mapUrl('naver', (it.addr || '') + ' ' + it.name, it) + '" title="누르면 이 곳이 지도(네이버 지도)로 열려요">📍 ' +
+          esc(it.addr || '저장한 위치') + '</a></div>' : '') +
         (+it.minFloor ? '<div class="ad">🪜 ' + fmt(it.minFloor) + '층부터 제외</div>' : '') +
-        '<div class="maps">' + mapLinks(it.addr ? it.addr + ' ' + it.name : it.name) + '</div>' +
+        '<div class="maps">' + mapLinks(it.addr ? it.addr + ' ' + it.name : it.name, it) + '</div>' +
         '<div class="tags">' + (it.reasons || []).map(function (r) { return '<span class="tag">' + esc(r) + '</span>'; }).join('') + '</div></li>';
     }).join('');
     $('empty').style.display = items.length ? 'none' : '';
@@ -196,9 +240,177 @@
     if (b.dataset.r === '엘리베이터 없음(계단)' && b.classList.contains('on') && !$('fFloor').value) $('fFloor').value = '4';
   });
   $('fFloor').addEventListener('input', function () { this.value = this.value.replace(/[^\d]/g, '').slice(0, 2); });
+  // ---------- 📍 지금 위치 → 주소 (방금 배달한 곳 바로 추가) ----------
+  var formPos = null; // {lat, lng, acc}
+  function showPos() {
+    $('fPos').textContent = formPos ? '📍 위치 저장됨 (오차 약 ' + fmt(Math.round(formPos.acc || 0)) + 'm) — 지도 단추가 이 자리로 열려요' : '';
+  }
+  // OpenStreetMap(무료) 주소 찾기. 위치는 단추를 눌렀을 때만 보내요.
+  function reverseGeo(lat, lng) {
+    var u = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=ko&lat=' + lat + '&lon=' + lng;
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error('주소 찾기 실패'); return r.json(); }).then(function (j) {
+      var a = j.address || {};
+      var parts = [a.province || a.state || a.city, a.city && (a.province || a.state) ? a.city : '', a.borough || a.county || a.town,
+        a.road ? a.road + (a.house_number ? ' ' + a.house_number : '') : (a.quarter || a.suburb || a.village || '') + (a.house_number ? ' ' + a.house_number : '')];
+      var addr = parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      if (!a.road && j.display_name) { // 도로 이름이 없으면 전체 주소를 한국식 순서로
+        addr = j.display_name.split(',').map(function (s) { return s.trim(); })
+          .filter(function (s) { return s && s !== '대한민국' && !/^\d{5}$/.test(s); }).reverse().join(' ');
+      }
+      // 가게 이름이 아니라 건물·아파트 이름만 씀
+      var isBld = j.category === 'building' || j.addresstype === 'building' || /^(apartments|residential|house|dormitory|building|terrace)$/.test(j.type || '');
+      var name = String((isBld && j.name) || (a.building && a.building !== 'yes' ? a.building : '') || a.residential || '')
+        .replace(/\s*[a-zA-Z]?\d+\s*동$/, '').trim();
+      return { addr: addr, name: name };
+    });
+  }
+  // 지금 위치 + 주소 → Promise({lat,lng,acc,addr,name}). 주소를 못 찾아도 위치는 돌려줌
+  function getPlace() {
+    return new Promise(function (ok, fail) {
+      if (!navigator.geolocation) { fail({ code: 9 }); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var pl = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: p.coords.accuracy, addr: '', name: '' };
+        reverseGeo(pl.lat, pl.lng).then(function (g) { pl.addr = g.addr; pl.name = g.name; ok(pl); }, function () { ok(pl); });
+      }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+  }
+  function placeError(err) {
+    return err && err.code === 1 ? '위치 허용이 꺼져 있어요. 폰 설정 → 앱 → 크롬 → 권한 → 위치를 허용해 주세요.'
+      : err && err.code === 9 ? '이 폰은 위치 찾기가 안 돼요.' : '위치를 못 찾았어요. 밖에서 다시 눌러 보세요.';
+  }
+  function fillFromPlace(pl) {
+    formPos = { lat: pl.lat, lng: pl.lng, acc: pl.acc }; showPos();
+    if (pl.addr) $('fAddr').value = pl.addr;
+    if (pl.name && !$('fName').value.trim()) $('fName').value = pl.name;
+  }
+  function locate() {
+    $('fPos').textContent = '📍 위치 찾는 중… (처음엔 위치 허용을 눌러 주세요)';
+    getPlace().then(function (pl) {
+      fillFromPlace(pl);
+      toast(!pl.addr ? '주소는 못 찾았지만 위치는 저장했어요. 이름·주소를 적어 주세요.'
+        : pl.name ? '주소와 이름을 채웠어요. 맞는지 확인하세요.' : '주소를 채웠어요. 단지 이름을 적어 주세요.');
+      if (!$('fName').value.trim()) $('fName').focus();
+    }, function (err) { showPos(); toast(placeError(err)); });
+  }
+  function addHere() { openForm(null, {}); locate(); }
+  $('btnHere').onclick = addHere;
+  $('btnHere2').onclick = addHere;
+  $('btnLocate').onclick = locate;
+
+  // ---------- 📷 현장 사진 (타임마크처럼 시간·주소·위치 도장) ----------
+  var formPhoto = '';      // 단지에 붙일 작은 사진 (data URL)
+  var camFor = 'free';     // 'form' = 추가/고치기 창에서, 'free' = 주소 확인 탭에서
+  var lastShot = null;     // {blob, place, thumb}
+  function shoot(where) { camFor = where; $('camIn').value = ''; $('camIn').click(); }
+  $('btnCam').onclick = function () { shoot('free'); };
+  $('btnCamForm').onclick = function () { shoot('form'); };
+  var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  $('camIn').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    toast('📷 사진에 시간·주소를 찍는 중…');
+    // 사진을 읽는 동안 위치도 같이 찾기 (최대 12초 기다림)
+    var placeP = Promise.race([getPlace().catch(function () { return null; }),
+      new Promise(function (r) { setTimeout(function () { r(null); }, 12000); })]);
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () {
+      placeP.then(function (pl) {
+        var now = new Date(f.lastModified && Math.abs(Date.now() - f.lastModified) < 600000 ? f.lastModified : Date.now());
+        stampPhoto(img, now, pl).then(function (shot) {
+          URL.revokeObjectURL(url);
+          lastShot = shot;
+          if (camFor === 'form') {
+            formPhoto = shot.thumb; showPhoto();
+            if (pl) fillFromPlace(pl);
+          }
+          $('shotImg').src = shot.url;
+          $('btnShotAdd').style.display = camFor === 'form' ? 'none' : '';
+          $('shotDlg').showModal();
+        });
+      });
+    };
+    img.onerror = function () { toast('사진을 열지 못했어요.'); };
+    img.src = url;
+  };
+  function stampPhoto(img, now, pl) {
+    var W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 1600 / Math.max(W, H));
+    var w = Math.round(W * k), h = Math.round(H * k);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    var u = Math.max(w, h) / 1000; // 글자 크기 단위
+    var lines = [];
+    var time = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    var date = now.getFullYear() + '.' + pad2(now.getMonth() + 1) + '.' + pad2(now.getDate()) + ' (' + WEEK[now.getDay()] + ')';
+    if (pl && pl.addr) lines.push('📍 ' + pl.addr);
+    if (pl) lines.push('위도 ' + pl.lat.toFixed(5) + ' · 경도 ' + pl.lng.toFixed(5) + (pl.acc ? ' · ±' + fmt(Math.round(pl.acc)) + 'm' : ''));
+    else lines.push('📍 위치를 못 찾았어요');
+    var nm = camFor === 'form' ? $('fName').value.trim() : '';
+    if (nm) lines.unshift('🔴 ' + nm);
+    var big = Math.round(64 * u), small = Math.round(27 * u), padd = Math.round(18 * u);
+    g.font = '700 ' + small + 'px sans-serif';
+    var maxW = w - padd * 4, wrapped = [];
+    lines.forEach(function (t) { // 긴 줄은 접기
+      var cur = '';
+      Array.from(t).forEach(function (ch) { if (g.measureText(cur + ch).width > maxW) { wrapped.push(cur); cur = ch; } else cur += ch; });
+      if (cur) wrapped.push(cur);
+    });
+    var boxH = padd * 2 + big + Math.round(8 * u) + wrapped.length * Math.round(small * 1.35) + small;
+    var y0 = h - boxH - padd;
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.fillRect(padd, y0, w - padd * 2, boxH);
+    g.fillStyle = '#e0b23a'; g.fillRect(padd, y0, Math.round(6 * u), boxH);
+    g.fillStyle = '#fff'; g.textBaseline = 'top';
+    g.font = '800 ' + big + 'px sans-serif'; g.fillText(time, padd * 2, y0 + padd);
+    var tw = g.measureText(time).width;
+    g.font = '600 ' + Math.round(30 * u) + 'px sans-serif'; g.fillText(date, padd * 2 + tw + Math.round(16 * u), y0 + padd + big - Math.round(34 * u));
+    g.font = '700 ' + small + 'px sans-serif';
+    var y = y0 + padd + big + Math.round(8 * u);
+    wrapped.forEach(function (t) { g.fillText(t, padd * 2, y); y += Math.round(small * 1.35); });
+    g.globalAlpha = 0.8; g.font = '600 ' + Math.round(15 * u) + 'px sans-serif'; g.fillText('천룡인아웃', padd * 2, y); g.globalAlpha = 1;
+    // 작은 사진 (단지에 붙여 저장)
+    var t = document.createElement('canvas'), tk = 360 / Math.max(w, h);
+    t.width = Math.round(w * tk); t.height = Math.round(h * tk);
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    var thumb = t.toDataURL('image/jpeg', 0.6);
+    return new Promise(function (ok) {
+      c.toBlob(function (b) { ok({ blob: b, url: URL.createObjectURL(b), thumb: thumb, place: pl, when: now }); }, 'image/jpeg', 0.88);
+    });
+  }
+  function shotName(s) {
+    var d = s.when;
+    return '천룡인아웃_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
+  }
+  $('btnShotSave').onclick = function () {
+    if (!lastShot) return;
+    var a = document.createElement('a'); a.href = lastShot.url; a.download = shotName(lastShot);
+    document.body.appendChild(a); a.click(); a.remove(); toast('사진을 저장했어요. (다운로드 폴더)');
+  };
+  $('btnShotShare').onclick = function () {
+    if (!lastShot) return;
+    var f = new File([lastShot.blob], shotName(lastShot), { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: '현장 사진' }).catch(function () {});
+    else toast('이 폰은 사진 공유가 안 돼요. [사진 저장]을 쓰세요.');
+  };
+  $('btnShotAdd').onclick = function () { // 주소 확인 탭에서 찍었을 때: 이 곳을 제외 단지로
+    $('shotDlg').close();
+    var pl = lastShot && lastShot.place;
+    openForm(null, pl ? { addr: pl.addr, name: pl.name, lat: pl.lat, lng: pl.lng, acc: pl.acc } : {});
+    formPhoto = lastShot ? lastShot.thumb : ''; showPhoto();
+  };
+  $('btnShotClose').onclick = function () { $('shotDlg').close(); };
+  function showPhoto() {
+    $('fPhoto').innerHTML = formPhoto ? '<img src="' + formPhoto + '" alt="현장 사진"><button type="button" id="btnPhotoDel" class="danger" title="이 단지에 붙인 사진을 떼요">사진 빼기</button>' : '';
+  }
+  $('fPhoto').addEventListener('click', function (e) {
+    if (e.target.id === 'btnPhotoDel') { formPhoto = ''; showPhoto(); }
+  });
+
   function openForm(it, pre) {
     editing = it || null;
     var d = it || pre || {};
+    formPos = d.lat ? { lat: d.lat, lng: d.lng, acc: d.acc || 0 } : null;
+    showPos();
+    formPhoto = d.photo || ''; showPhoto();
     $('dlgTitle').textContent = it ? '단지 고치기' : '단지 추가';
     $('fName').value = d.name || ''; $('fAlias').value = d.alias || '';
     $('fAddr').value = d.addr || ''; $('fMemo').value = d.memo || '';
@@ -219,6 +431,8 @@
     var data = {
       name: name, alias: $('fAlias').value.trim(), addr: $('fAddr').value.trim(), memo: $('fMemo').value.trim(),
       minFloor: parseInt($('fFloor').value, 10) || 0,
+      lat: formPos ? formPos.lat : 0, lng: formPos ? formPos.lng : 0, acc: formPos ? Math.round(formPos.acc || 0) : 0,
+      photo: formPhoto || '',
       reasons: Array.prototype.map.call(document.querySelectorAll('#reasons .chip.on'), function (c) { return c.dataset.r; })
     };
     if (editing) Object.assign(editing, data, { at: Date.now() });
@@ -235,11 +449,15 @@
   // ---------- 나누기 ----------
   function payload() {
     return { app: '천룡인아웃', v: 1, at: new Date().toISOString().slice(0, 10),
-      items: items.map(function (it) { return { name: it.name, alias: it.alias, addr: it.addr, reasons: it.reasons, memo: it.memo, minFloor: +it.minFloor || 0 }; }) };
+      items: items.map(function (it) { return { name: it.name, alias: it.alias, addr: it.addr, reasons: it.reasons, memo: it.memo, minFloor: +it.minFloor || 0, lat: +it.lat || 0, lng: +it.lng || 0 }; }),
+      codes: $('incCodes').checked ? codes.map(function (c) { return { name: c.name, addr: c.addr, code: c.code, memo: c.memo, lat: +c.lat || 0, lng: +c.lng || 0 }; }) : [] };
   }
+  $('incCodes').onchange = function () {
+    if (this.checked && !confirm('공동현관 비밀번호도 함께 보낼까요?\n받은 사람은 모두 볼 수 있어요. 믿을 수 있는 동료에게만 보내세요.')) this.checked = false;
+  };
   function fileName() { return '천룡인아웃_제외단지_' + new Date().toISOString().slice(0, 10) + '.json'; }
   function blob() { return new Blob([JSON.stringify(payload(), null, 1)], { type: 'application/json' }); }
-  function needItems() { if (!items.length) { toast('내보낼 목록이 없어요.'); return false; } return true; }
+  function needItems() { if (!items.length && !($('incCodes').checked && codes.length)) { toast('내보낼 목록이 없어요.'); return false; } return true; }
   $('btnExportFile').onclick = function () {
     if (!needItems()) return;
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob()); a.download = fileName();
@@ -268,8 +486,20 @@
   }
   function importFrom(text) {
     var i = text.indexOf('{'), j = text.lastIndexOf('}');
-    var arr;
-    try { var o = JSON.parse(text.slice(i, j + 1)); arr = Array.isArray(o) ? o : o.items; } catch (e) { arr = null; }
+    var arr, inCodes = [];
+    try { var o = JSON.parse(text.slice(i, j + 1)); arr = Array.isArray(o) ? o : o.items; inCodes = (o && Array.isArray(o.codes)) ? o.codes : []; } catch (e) { arr = null; }
+    // 함께 온 비밀번호 합치기 (같은 이름+주소면 비밀번호만 새로)
+    var cAdded = 0;
+    inCodes.forEach(function (x) {
+      if (!x || !x.name || !x.code) return;
+      var key = norm(x.name) + '|' + norm(x.addr);
+      var old = codes.find(function (c) { return norm(c.name) + '|' + norm(c.addr) === key; });
+      if (old) { old.code = String(x.code); return; }
+      codes.push({ id: uid(), at: Date.now(), name: String(x.name), addr: String(x.addr || ''), code: String(x.code), memo: String(x.memo || ''),
+        lat: Math.abs(+x.lat) <= 90 ? +x.lat || 0 : 0, lng: Math.abs(+x.lng) <= 180 ? +x.lng || 0 : 0 });
+      cAdded++;
+    });
+    if (inCodes.length) saveCodes();
     if (!Array.isArray(arr)) { try { arr = JSON.parse(text.slice(text.indexOf('['))); } catch (e) { arr = null; } }
     if (!Array.isArray(arr)) { toast('목록 글자를 읽지 못했어요. 통째로 붙여 넣었는지 확인하세요.'); return; }
     var added = 0, same = 0;
@@ -284,11 +514,12 @@
       }
       items.push({ id: uid(), at: Date.now(), name: String(x.name), alias: String(x.alias || ''), addr: String(x.addr || ''),
         memo: String(x.memo || ''), minFloor: parseInt(x.minFloor, 10) || 0,
+        lat: Math.abs(+x.lat) <= 90 ? +x.lat || 0 : 0, lng: Math.abs(+x.lng) <= 180 ? +x.lng || 0 : 0,
         reasons: Array.isArray(x.reasons) ? x.reasons.map(String) : [] });
       added++;
     });
     save(); check();
-    toast('새로 ' + fmt(added) + '곳 추가 · 이미 있던 ' + fmt(same) + '곳 · 모두 ' + fmt(items.length) + '곳');
+    toast('새로 ' + fmt(added) + '곳 추가 · 이미 있던 ' + fmt(same) + '곳 · 모두 ' + fmt(items.length) + '곳' + (cAdded ? ' · 비밀번호 ' + fmt(cAdded) + '곳' : ''));
   }
   $('btnImportFile').onclick = function () { $('fileIn').click(); };
   $('fileIn').onchange = function () {
@@ -304,6 +535,101 @@
     if (!items.length) { toast('지울 목록이 없어요.'); return; }
     if (!confirm('목록 ' + fmt(items.length) + '곳을 모두 지울까요? 되돌릴 수 없어요.\n(먼저 [파일로 저장]을 해 두면 안전해요)')) return;
     items = []; save(); check(); toast('모두 지웠어요.');
+  };
+
+  // ---------- 🔑 비번 탭 ----------
+  function renderCodes() {
+    $('ccnt').textContent = fmt(codes.length);
+    var q = norm($('cq').value);
+    var show = codes.filter(function (c) { return !q || norm([c.name, c.addr, c.memo].join(' ')).indexOf(q) >= 0; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    $('clist').innerHTML = show.map(function (c) {
+      return '<li data-cid="' + esc(c.id) + '" title="눌러서 고치거나 지워요"><div class="nm">🔑 ' + esc(c.name) + '</div>' +
+        (c.addr || c.lat ? '<div class="ad"><a class="adlink" target="_blank" rel="noopener" href="' + mapUrl('naver', (c.addr || '') + ' ' + c.name, c) +
+          '" title="누르면 지도로 열려요">📍 ' + esc(c.addr || '저장한 위치') + '</a></div>' : '') +
+        '<div class="codeline">공동현관 <span class="code" data-code="' + esc(c.id) + '">●●●●</span> ' +
+        '<button type="button" class="mini" data-show="' + esc(c.id) + '" title="가려진 비밀번호를 잠깐 보여 줘요">보기</button> ' +
+        '<button type="button" class="mini" data-copy="' + esc(c.id) + '" title="비밀번호를 복사해요">복사</button></div>' +
+        (c.memo ? '<div class="ad">📝 ' + esc(c.memo) + '</div>' : '') + '</li>';
+    }).join('');
+    $('cempty').style.display = codes.length ? 'none' : '';
+  }
+  $('cq').addEventListener('input', renderCodes);
+  $('clist').addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    var cp = e.target.closest('[data-copy]');
+    if (cp) {
+      var c0 = codes.find(function (x) { return x.id === cp.dataset.copy; });
+      if (c0) { if (navigator.clipboard) navigator.clipboard.writeText(c0.code).then(function () { toast('비밀번호를 복사했어요.'); }, function () { fallbackCopy(c0.code); toast('비밀번호를 복사했어요.'); }); else { fallbackCopy(c0.code); toast('비밀번호를 복사했어요.'); } }
+      return;
+    }
+    var li = e.target.closest('li'); if (!li) return;
+    openCode(codes.find(function (x) { return x.id === li.dataset.cid; }));
+  });
+  var cEditing = null, cPos = null;
+  function openCode(c, pre) {
+    cEditing = c || null;
+    var d = c || pre || {};
+    cPos = d.lat ? { lat: d.lat, lng: d.lng, acc: d.acc || 0 } : null;
+    $('cTitle').textContent = c ? '비밀번호 고치기' : '비밀번호 추가';
+    $('cName').value = d.name || ''; $('cAddr').value = d.addr || ''; $('cCode').value = d.code || ''; $('cMemo').value = d.memo || '';
+    $('cPos').textContent = cPos ? '📍 위치 저장됨' : '';
+    $('btnCDel').style.display = c ? '' : 'none';
+    $('codeDlg').showModal();
+  }
+  function codeHere(fillOnly) {
+    if (!fillOnly) openCode(null, {});
+    $('cPos').textContent = '📍 위치 찾는 중…';
+    getPlace().then(function (pl) {
+      cPos = { lat: pl.lat, lng: pl.lng, acc: pl.acc }; $('cPos').textContent = '📍 위치 저장됨 (오차 약 ' + fmt(Math.round(pl.acc || 0)) + 'm)';
+      if (pl.addr) $('cAddr').value = pl.addr;
+      if (pl.name && !$('cName').value.trim()) $('cName').value = pl.name;
+      (!$('cName').value.trim() ? $('cName') : $('cCode')).focus();
+    }, function (err) { $('cPos').textContent = ''; toast(placeError(err)); });
+  }
+  // 📍 지금 여기 비밀번호: 저장한 위치에서 150m 안이거나 주소가 맞는 곳
+  function distM(a, b, c, d) {
+    var R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r;
+    return Math.sqrt(x * x + y * y) * R;
+  }
+  $('btnCNear').onclick = function () {
+    var box = $('cnear');
+    box.innerHTML = '<div class="note">📍 지금 위치 찾는 중…</div>';
+    getPlace().then(function (pl) {
+      var found = [];
+      codes.forEach(function (c) {
+        var dm = c.lat ? distM(pl.lat, pl.lng, c.lat, c.lng) : Infinity;
+        if (dm <= 150) found.push({ c: c, d: dm });
+      });
+      if (pl.addr) match(pl.addr + ' ' + (pl.name || ''), codes).forEach(function (h) {
+        if (!found.some(function (f) { return f.c === h.it; })) found.push({ c: h.it, d: Infinity });
+      });
+      found.sort(function (a, b) { return a.d - b.d; });
+      box.innerHTML = '<div class="nearhead">📍 ' + esc(pl.addr || '지금 위치') + '</div>' + (found.length
+        ? found.map(function (f) { return codeHtml(f.c).replace('</b> 공동현관', '</b>' + (isFinite(f.d) ? ' <small>(' + fmt(Math.round(f.d)) + 'm)</small>' : '') + ' 공동현관'); }).join('')
+        : '<div class="note">이 근처에 저장한 비밀번호가 없어요. 알게 되면 [📍 지금 여기 비번 추가]로 넣어 두세요.</div>');
+    }, function (err) { box.innerHTML = ''; toast(placeError(err)); });
+  };
+  $('btnCAdd').onclick = function () { openCode(null); };
+  $('btnCHere').onclick = function () { codeHere(false); };
+  $('btnCLocate').onclick = function () { codeHere(true); };
+  $('btnCCancel').onclick = function () { $('codeDlg').close(); };
+  $('cfrm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('cName').value.trim(), code = $('cCode').value.trim();
+    if (!name) { toast('건물·단지 이름을 적어 주세요.'); return; }
+    if (!code) { toast('비밀번호를 적어 주세요.'); return; }
+    var data = { name: name, addr: $('cAddr').value.trim(), code: code, memo: $('cMemo').value.trim(),
+      lat: cPos ? cPos.lat : 0, lng: cPos ? cPos.lng : 0, acc: cPos ? Math.round(cPos.acc || 0) : 0 };
+    if (cEditing) Object.assign(cEditing, data, { at: Date.now() });
+    else codes.push(Object.assign({ id: uid(), at: Date.now() }, data));
+    saveCodes(); $('codeDlg').close(); check();
+    toast(cEditing ? '고쳤어요.' : '저장했어요. 비밀번호 ' + fmt(codes.length) + '곳');
+  });
+  $('btnCDel').onclick = function () {
+    if (!cEditing || !confirm('“' + cEditing.name + '” 비밀번호를 지울까요?')) return;
+    codes = codes.filter(function (x) { return x !== cEditing; });
+    saveCodes(); $('codeDlg').close(); check(); toast('지웠어요.');
   };
 
   // ---------- 동료에게 앱 알려 주기 (QR) ----------
@@ -329,7 +655,7 @@
   var shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); }
 
-  renderList(); check();
+  renderList(); renderCodes(); check();
 
   // ---------- 오프라인 ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
