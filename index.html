@@ -7,17 +7,17 @@
 <meta name="description" content="배다른민족 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=20" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=20">
+<link rel="icon" href="icon.svg?v=21" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="at-home">
 <header class="top">
-  <h1><img src="icon.svg?v=20" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
+  <h1><img src="icon.svg?v=21" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
   <nav class="tabs" role="tablist">
     <button class="tab home" data-tab="home" title="첫 화면(큰 단추 모음)으로 가요" aria-label="첫 화면">🏠</button>
     <button class="tab" data-tab="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 확인해요">👑 확인</button>
@@ -32,13 +32,13 @@
   <!-- 첫 화면 -->
   <section id="tab-home" class="pane on">
     <div class="hm-top">
-      <img src="icon.svg?v=20" alt="" class="hm-logo">
+      <img src="icon.svg?v=21" alt="" class="hm-logo">
       <div class="hm-name">배다른민족</div>
       <small>라이더를 위한 도우미 · 배달 앱은 건드리지 않아요</small>
     </div>
     <div class="hm-g">
       <button class="hm-w cam" id="goCam" title="사진을 찍으면 시간·날짜·주소·작은 지도가 사진에 찍혀요(타임마크처럼). 손전등도 돼요"><span class="i">📷</span><span><b>위치 카메라</b><br><small>시간 · 주소 · 지도가 찍혀요</small></span></button>
-      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=20" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
+      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=21" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
       <button class="hm-w nav" id="goNav" title="배달 앱에서 복사해 둔 주소로 내비 길안내를 바로 시작해요"><span class="i">🧭</span><span><b>원터치 길안내</b><br><small id="goNavSub">복사한 주소로</small></span></button>
       <button data-go="list" title="내가 피하는 단지 목록을 보고 고쳐요"><span class="i">📋</span><b>내 목록</b><small><span id="hcnt">0</span>곳</small></button>
       <button data-go="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요"><span class="i">🔑</span><b>현관 비번</b><small><span id="hccnt">0</span>곳</small></button>
@@ -127,11 +127,20 @@
     <label class="chk" title="켜 두면 찍자마자 폰(다운로드 폴더 · 갤러리)에 저장돼요"><input type="checkbox" id="setAuto"> 찍으면 바로 폰에 저장</label>
     <h2>🧭 길안내 내비</h2>
     <div id="navPick" class="chips" title="🧭 길안내 단추를 누르면 열 내비 앱을 골라요">
-      <button type="button" class="chip" data-nv="tmap" title="티맵으로 길안내해요">🚗 티맵</button>
+      <button type="button" class="chip" data-nv="ask" title="길안내를 누를 때마다 네이버지도 · 카카오맵 · 티맵 중에서 골라요">❓ 매번 고르기</button>
+      <button type="button" class="chip" data-nv="tmap" title="늘 티맵으로 바로 길안내해요">🚗 티맵</button>
       <button type="button" class="chip" data-nv="kakao" title="카카오맵으로 길안내해요">🧭 카카오맵</button>
       <button type="button" class="chip" data-nv="naver" title="네이버지도로 길안내해요">🗺 네이버지도</button>
     </div>
     <p class="note">주소 확인 결과 · 내 목록의 <b>🧭 길안내</b>, 첫 화면의 <b>🧭 길안내</b>(복사한 주소)를 누르면 이 내비가 바로 열려요. 정확한 위치를 못 찾으면 내비에서 주소 검색이 열려요.</p>
+    <h2>☁ 구글 드라이브에도 저장</h2>
+    <label class="chk" title="켜 두면 위치 카메라로 찍은 사진이 내 구글 드라이브 &#39;배다른민족 사진&#39; 폴더에도 올라가요"><input type="checkbox" id="setDrive"> 찍으면 내 구글 드라이브에도 올리기</label>
+    <p class="note" id="driveStat"></p>
+    <div class="row">
+      <button type="button" id="btnDrive" title="구글 계정으로 로그인해 내 드라이브에 사진을 올릴 수 있게 허락해요">☁ 구글 드라이브 연결</button>
+      <button type="button" id="btnDriveOpen" title="구글 드라이브에서 &#39;배다른민족 사진&#39; 폴더를 열어요">📂 드라이브 열기</button>
+    </div>
+    <p class="note">사진은 <b>내 구글 드라이브</b>에만 올라가요(주인장도 못 봐요). 이 앱이 만든 폴더·사진만 만질 수 있게 허락받아요. 인터넷이 끊기면 모아 뒀다가 나중에 올려요.</p>
     <h2>◀ 옆 바로가기</h2>
     <label class="chk" title="화면 오른쪽 가장자리의 ◀ 손잡이를 보이거나 숨겨요"><input type="checkbox" id="setSide"> 오른쪽 ◀ 손잡이 보이기</label>
     <div class="setbox">
@@ -260,6 +269,7 @@
   <video id="camVid" playsinline muted autoplay></video>
   <div class="camtop">
     <button id="camClose" title="카메라를 닫고 첫 화면으로 가요">✕ 닫기</button>
+    <button id="camCloud" hidden title="구글 드라이브 저장 상태예요. 누르면 다시 연결하거나 대기 사진을 올려요">☁ 연결</button>
     <button id="camAuto" title="켜 두면 찍자마자 폰(다운로드 폴더 · 갤러리)에 저장돼요. 눌러서 켜고 꺼요">💾 자동 저장 켬</button>
     <span class="grow"></span>
     <button id="camGpsBtn" title="위치·주소를 지금 다시 찾아요"><span id="camGps">📍 위치 찾는 중…</span> ↻</button>
@@ -293,8 +303,21 @@
 
 
 
+<!-- 🧭 길안내 내비 고르기 -->
+<dialog id="navDlg">
+  <div class="navpick">
+    <h2>🧭 어느 내비로 갈까요?</h2>
+    <p class="note" id="navTo"></p>
+    <button type="button" data-go-nav="naver" title="네이버지도 앱으로 길안내해요">🗺 네이버지도</button>
+    <button type="button" data-go-nav="kakao" title="카카오맵 앱으로 길안내해요">🧭 카카오맵</button>
+    <button type="button" data-go-nav="tmap" title="티맵 앱으로 길안내해요">🚗 티맵</button>
+    <button type="button" data-go-nav="x" class="cancel" title="길안내를 하지 않고 닫아요">닫기</button>
+    <p class="note">늘 같은 내비로 바로 가려면 ⚙️ 설정 → 🧭 길안내 내비에서 골라요.</p>
+  </div>
+</dialog>
+
 <div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="qr.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
