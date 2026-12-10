@@ -1069,6 +1069,7 @@
     var row = function (c, act) {
       var i = sideSel.indexOf(c.key);
       return '<li><span class="sl-ic">' + icon(c) + '</span><span class="sl-nm">' + escH(c.name) + ' <small>' + c.kind + '</small></span>' +
+        '<button type="button" class="mini star' + (pins.indexOf(c.key) >= 0 ? ' on' : '') + '" data-pin="' + escH(c.key) + '" title="⭐ 누르면 화면 왼쪽 밖에 늘 떠 있게 해요 (다시 누르면 들어가요)">' + (pins.indexOf(c.key) >= 0 ? '★' : '☆') + '</button>' +
         (act === 'del' ? (i > 0 ? '<button type="button" class="mini" data-up="' + escH(c.key) + '" title="한 칸 위로 올려요">▲</button>' : '') +
           '<button type="button" class="mini" data-del="' + escH(c.key) + '" title="옆 바로가기에서 빼요">제거</button>'
           : '<button type="button" class="mini primary" data-add="' + escH(c.key) + '" title="옆 바로가기에 넣어요">추가</button>' +
@@ -1077,7 +1078,31 @@
     $('sideSelList').innerHTML = sideSel.map(function (k) { return row(find(k), 'del'); }).join('') || '<li class="note">아직 없어요. 아래에서 [추가]를 누르세요.</li>';
     $('sideSelN').textContent = fmt(sideSel.length);
     $('sideAllList').innerHTML = catalog().filter(function (c) { return sideSel.indexOf(c.key) < 0; }).map(function (c) { return row(c, 'add'); }).join('') || '<li class="note">모두 넣었어요.</li>';
+    // ⭐ 밖으로 뺀 즐겨찾기 → 화면 왼쪽 가장자리에 늘 떠 있음
+    pins = pins.filter(find);
+    $('pinDock').innerHTML = pins.map(function (k) {
+      var c = find(k);
+      return '<button data-key="' + escH(k) + '" class="' + (k === 'f:torch' && torchStream ? 'on' : '') + '" title="' + escH(c.name) + ' (⭐ 즐겨찾기)" aria-label="' + escH(c.name) + '">' + icon(c) + '</button>';
+    }).join('');
+    $('pinDock').hidden = !pins.length;
+    document.querySelectorAll('#sdGrid [data-key]').forEach(function (b) { b.classList.toggle('pinned', pins.indexOf(b.dataset.key) >= 0); });
+    $('pinN').textContent = fmt(pins.length);
   }
+  var PIN_KEY = 'exclDanji.pin.v1', pins;
+  try { pins = JSON.parse(localStorage.getItem(PIN_KEY)) || []; } catch (e) { pins = []; }
+  function togglePin(k) {
+    var i = pins.indexOf(k), c = find(k);
+    if (i >= 0) { pins.splice(i, 1); toast('⭐ ' + c.name + ' 을(를) 안으로 넣었어요'); }
+    else { if (pins.length >= 8) { toast('밖으로는 8개까지 뺄 수 있어요.'); return; } pins.push(k); toast('⭐ ' + c.name + ' 을(를) 왼쪽 밖으로 뺐어요'); }
+    localStorage.setItem(PIN_KEY, JSON.stringify(pins)); renderSide();
+  }
+  $('sdPinMode').onclick = function () {
+    var on = !document.body.classList.contains('pinmode');
+    document.body.classList.toggle('pinmode', on);
+    this.textContent = on ? '✅ 다 골랐어요' : '⭐ 밖으로 빼기';
+    if (on) toast('누르는 아이콘이 바로 왼쪽 밖에 나와요. 다시 누르면 들어가요');
+  };
+  $('pinDock').addEventListener('click', function (e) { var b = e.target.closest('[data-key]'); if (b) runKey(b.dataset.key); });
   function launchApp(id) { // 폰에 깔린 앱을 열기만 함 (앱 안은 건드리지 않음). 없으면 플레이스토어
     var store = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(id);
     if (!/android/i.test(navigator.userAgent)) { window.open(store, '_blank'); toast('앱 바로 열기는 안드로이드 폰에서 돼요.'); return; }
@@ -1089,7 +1114,10 @@
   $('sideBack').onclick = function () { sideOpen(false); };
   $('sdGrid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-key]'); if (!b) return;
-    var k = b.dataset.key;
+    if (document.body.classList.contains('pinmode')) { togglePin(b.dataset.key); return; }
+    runKey(b.dataset.key);
+  });
+  function runKey(k) {
     if (k === 'f:torch') { quickTorch(); return; }
     sideOpen(false);
     if (k.indexOf('a:') === 0) { launchApp(k.slice(2)); return; }
@@ -1100,9 +1128,10 @@
     else if (k === 'code') { showTab('code'); $('btnCNear').click(); }
     else if (k === 'here') addHere();
     else showTab(k);
-  });
+  }
   $('sdEdit').onclick = function () { sideOpen(false); showTab('set'); setTimeout(function () { $('sideSelList').scrollIntoView({ block: 'start' }); }, 50); };
   $('tab-set').addEventListener('click', function (e) {
+    var pb = e.target.closest('[data-pin]'); if (pb) { togglePin(pb.dataset.pin); return; }
     var b = e.target.closest('[data-add],[data-del],[data-up],[data-forget]'); if (!b) return;
     if (b.dataset.add) sideSel.push(b.dataset.add);
     if (b.dataset.del) sideSel.splice(sideSel.indexOf(b.dataset.del), 1);
