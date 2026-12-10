@@ -1,6 +1,6 @@
 // 오프라인용: 앱 파일을 폰에 담아 두고, 인터넷이 없어도 열리게
-var CACHE = 'chunryong-out-v3';
-var FILES = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+var CACHE = 'chunryong-out-v4';
+var FILES = ['./', './index.html', './style.css', './qr.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
