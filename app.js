@@ -611,7 +611,7 @@
   };
   // ---------- ☁ 구글 드라이브 저장 (라이더마다 자기 드라이브 '배다른민족 사진' 폴더) ----------
   // 주인장이 구글 클라우드에서 만든 '웹 클라이언트 ID'를 여기에 넣어요. 비어 있으면 이 기능은 '준비 중'.
-  var GOOGLE_CLIENT_ID = '';
+  var GOOGLE_CLIENT_ID = '257482399670-vvi1nvcocgcvv8uui1co978gdgn1d0ld.apps.googleusercontent.com';
   var DRIVE_KEY = 'exclDanji.drive', FOLDER_NAME = '배다른민족 사진';
   var gTok = null, gTokExp = 0, gLoading = null, cloudBusy = false;
   function cloudOn() { return localStorage.getItem(DRIVE_KEY) === '1'; }
