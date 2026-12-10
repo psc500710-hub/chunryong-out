@@ -503,7 +503,9 @@
       camFor = 'free';
       return stampPhoto(c, now, pl).then(function (shot) {
         $('camLastImg').src = shot.thumb; $('camLast').classList.add('has');
-        showShot(shot);
+        if (autoSave) { // 찍으면 바로 폰에 저장 (다운로드 폴더 → 갤러리에도 보임), 카메라는 그대로
+          lastShot = shot; saveShot(shot); toast('💾 폰에 저장했어요 · 왼쪽 아래 사진을 누르면 보내기');
+        } else showShot(shot);
       });
     });
   };
@@ -515,11 +517,34 @@
     var d = s.when;
     return '배다른민족_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
   }
+  function saveShot(s) {
+    var a = document.createElement('a'); a.href = s.url; a.download = shotName(s);
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   $('btnShotSave').onclick = function () {
     if (!lastShot) return;
-    var a = document.createElement('a'); a.href = lastShot.url; a.download = shotName(lastShot);
-    document.body.appendChild(a); a.click(); a.remove(); toast('사진을 저장했어요. (다운로드 폴더)');
+    saveShot(lastShot); toast('사진을 저장했어요. (다운로드 폴더)');
   };
+  // 💾 자동 저장 (카메라 위 단추로 켜고 끔, 처음엔 켬)
+  var autoSave = localStorage.getItem('exclDanji.autosave') !== '0';
+  function paintAuto() { $('camAuto').textContent = autoSave ? '💾 자동 저장 켬' : '💾 자동 저장 끔'; $('camAuto').classList.toggle('on', autoSave); $('setAuto').checked = autoSave; }
+  $('setAuto').onchange = function () { autoSave = this.checked; localStorage.setItem('exclDanji.autosave', autoSave ? '1' : '0'); paintAuto(); };
+  function paintSideShow() { var on = localStorage.getItem('exclDanji.sdShow') !== '0'; $('setSide').checked = on; document.body.classList.toggle('noside', !on); }
+  $('setSide').onchange = function () { localStorage.setItem('exclDanji.sdShow', this.checked ? '1' : '0'); paintSideShow(); };
+  paintSideShow();
+  $('camAuto').onclick = function () { autoSave = !autoSave; localStorage.setItem('exclDanji.autosave', autoSave ? '1' : '0'); paintAuto(); toast(autoSave ? '찍으면 바로 폰에 저장돼요' : '찍은 뒤 저장할지 골라요'); };
+  paintAuto();
+  // 옆 바로가기: 투명도 · 크기
+  function paintSide() {
+    var op = +(localStorage.getItem('exclDanji.sdOp') || 100), sz = +(localStorage.getItem('exclDanji.sdSz') || 100);
+    document.documentElement.style.setProperty('--sd-op', op / 100);
+    document.documentElement.style.setProperty('--sd-sz', sz / 100);
+    $('sdOp').value = op; $('sdSz').value = sz;
+    $('sdOpV').textContent = op + '%'; $('sdSzV').textContent = sz + '%';
+  }
+  $('sdOp').oninput = function () { localStorage.setItem('exclDanji.sdOp', this.value); paintSide(); };
+  $('sdSz').oninput = function () { localStorage.setItem('exclDanji.sdSz', this.value); paintSide(); };
+  paintSide();
   $('btnShotShare').onclick = function () {
     if (!lastShot) return;
     var f = new File([lastShot.blob], shotName(lastShot), { type: 'image/jpeg' });
@@ -780,6 +805,86 @@
     if (navigator.share) navigator.share({ title: '배다른민족', text: '배달 제외 단지 확인 앱 배다른민족', url: APP_URL }).catch(function () {});
     else $('btnCopyUrl').click();
   };
+
+  // ---------- ◀ 옆 바로가기 판 (엣지 패널처럼) ----------
+  var APP_KEY = 'exclDanji.apps.v1';
+  var APP_PRESETS = [ // 플레이스토어에서 확인한 패키지 이름 (2026-12-10)
+    { id: 'com.woowahan.bros', name: '배민커넥트', ic: '🛵' },
+    { id: 'com.coupang.mobile.eats.courier', name: '쿠팡이츠', ic: '🚚' },
+    { id: 'com.oceangalaxy.camera.new', name: '타임마크', ic: '⏱' },
+    { id: 'com.nhn.android.nmap', name: '네이버지도', ic: '🗺' },
+    { id: 'net.daum.android.map', name: '카카오맵', ic: '🧭' },
+    { id: 'com.skt.tmap.ku', name: '티맵', ic: '🚗' }
+  ];
+  var myApps;
+  try { myApps = JSON.parse(localStorage.getItem(APP_KEY)); } catch (e) { myApps = null; }
+  if (!Array.isArray(myApps)) myApps = APP_PRESETS.slice(0, 2).concat([APP_PRESETS[3], APP_PRESETS[4]]);
+  function saveApps() { localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
+  function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function renderApps() {
+    $('sdApps').innerHTML = myApps.map(function (a, i) {
+      return '<button data-app="' + i + '" title="' + escH(a.name) + ' 앱을 열어요"><span>' + escH(a.ic || '📱') + '</span>' + escH(a.name) + '</button>';
+    }).join('') || '<p class="sd-none">아래 단추로 앱을 넣어요</p>';
+    $('appPick').innerHTML = APP_PRESETS.concat(myApps.filter(function (a) { return !APP_PRESETS.some(function (p) { return p.id === a.id; }); }))
+      .map(function (a) {
+        var on = myApps.some(function (m) { return m.id === a.id; });
+        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-pick="' + escH(a.id) + '" data-nm="' + escH(a.name) + '" data-ic="' + escH(a.ic || '📱') + '" title="' + (on ? '바로가기에서 빼요' : '바로가기에 넣어요') + '">' + escH(a.ic || '📱') + ' ' + escH(a.name) + (on ? ' ✓' : '') + '</button>';
+      }).join('');
+  }
+  function launchApp(a) { // 폰에 깔린 앱을 열기만 함 (앱 안은 건드리지 않음). 없으면 플레이스토어
+    var store = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(a.id);
+    if (!/android/i.test(navigator.userAgent)) { window.open(store, '_blank'); toast('앱 바로 열기는 안드로이드 폰에서 돼요.'); return; }
+    location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + a.id +
+      ';S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
+  }
+  function sideOpen(on) { document.body.classList.toggle('sideopen', on); $('sideBack').hidden = !on; }
+  $('sideTab').onclick = function () { sideOpen(!document.body.classList.contains('sideopen')); };
+  $('sideBack').onclick = function () { sideOpen(false); };
+  $('sdApps').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-app]'); if (!b) return;
+    sideOpen(false); launchApp(myApps[+b.dataset.app]);
+  });
+  $('sdMine').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sd]'); if (!b) return;
+    var k = b.dataset.sd;
+    if (k === 'torch') { quickTorch(); return; }
+    sideOpen(false);
+    if (k === 'cam') openCam();
+    else if (k === 'paste') { showTab('check'); $('btnPaste').click(); }
+    else if (k === 'code') { showTab('code'); $('btnCNear').click(); }
+    else if (k === 'here') addHere();
+    else showTab(k);
+  });
+  $('sdEdit').onclick = function () { renderApps(); $('appDlg').showModal(); };
+  $('setApps').onclick = $('sdEdit').onclick;
+  $('sdSet').onclick = function () { sideOpen(false); showTab('set'); };
+  $('appPick').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pick]'); if (!b) return;
+    var id = b.dataset.pick, i = myApps.findIndex(function (m) { return m.id === id; });
+    if (i >= 0) myApps.splice(i, 1); else myApps.push({ id: id, name: b.dataset.nm, ic: b.dataset.ic });
+    saveApps(); renderApps();
+  });
+  $('appAddLink').onclick = function () {
+    var v = $('appLink').value.trim();
+    var m = v.match(/[?&]id=([A-Za-z0-9_.]+)/) || v.match(/^([A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+)$/);
+    if (!m) { toast('플레이스토어 앱 링크를 붙여 넣어 주세요.'); return; }
+    var id = m[1], nm = $('appName').value.trim() || id.split('.').pop();
+    if (myApps.some(function (a) { return a.id === id; })) { toast('이미 들어 있어요.'); return; }
+    myApps.push({ id: id, name: nm.slice(0, 12), ic: '📱' }); saveApps(); renderApps();
+    $('appLink').value = ''; $('appName').value = ''; toast('바로가기에 넣었어요: ' + nm);
+  };
+  renderApps();
+  // 🔦 손전등만 켜기 (뒤 카메라 불빛 · 이 앱이 켜져 있는 동안)
+  var torchStream = null;
+  function quickTorch() {
+    if (torchStream) { torchStream.getTracks().forEach(function (t) { t.stop(); }); torchStream = null; $('sdTorch').classList.remove('on'); toast('손전등 껐어요'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 폰은 앱 안 손전등이 안 돼요.'); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } } }).then(function (s) {
+      var tr = s.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (!caps.torch) { s.getTracks().forEach(function (t) { t.stop(); }); toast('이 폰은 앱 안 손전등이 안 돼요.'); return; }
+      return tr.applyConstraints({ advanced: [{ torch: true }] }).then(function () { torchStream = s; $('sdTorch').classList.add('on'); toast('🔦 손전등 켰어요 (다시 누르면 꺼져요)'); });
+    }).catch(function () { toast('손전등을 켜지 못했어요. 카메라 허용을 확인해 주세요.'); });
+  }
 
   // ---------- 알림 ----------
   var tt;
