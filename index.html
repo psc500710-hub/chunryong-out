@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="천룡인아웃">
 <meta name="application-name" content="천룡인아웃">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -21,6 +21,7 @@
   <nav class="tabs" role="tablist">
     <button class="tab on" data-tab="check" title="배달 주소가 내 제외 단지인지 확인해요">주소 확인</button>
     <button class="tab" data-tab="list" title="내가 피하는 단지 목록을 보고 고쳐요">내 목록 <span id="cnt" class="badge">0</span></button>
+    <button class="tab" data-tab="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요">🔑 비번 <span id="ccnt" class="badge">0</span></button>
     <button class="tab" data-tab="share" title="목록을 파일·글자로 내보내고 동료 목록을 가져와요">나누기</button>
     <button class="tab" data-tab="help" title="쓰는 법을 짧게 알려 드려요">도움말</button>
   </nav>
@@ -30,6 +31,11 @@
   <!-- 주소 확인 -->
   <section id="tab-check" class="pane on">
     <button id="btnPaste" class="big" title="배달 앱에서 복사한 주소를 붙여 넣고 바로 확인해요">📋 붙여넣기</button>
+    <div class="row two">
+      <button id="btnHere" class="here" title="지금 서 있는 곳(방금 배달한 곳)의 위치로 주소를 찾아 제외 단지에 넣어요">📍 지금 여기를<br>제외 단지로</button>
+      <button id="btnCam" class="here" title="사진을 찍으면 시간·주소·위치가 사진에 찍혀요(타임마크처럼). 저장·공유하거나 제외 단지에 붙여요">📷 현장 사진<br>(시간·주소 찍힘)</button>
+    </div>
+    <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
     <textarea id="addr" rows="3" placeholder="여기에 배달 주소를 붙여 넣으세요&#10;(예: 서울 강남구 도곡로 123 래미안 101동 1203호)" title="주소를 붙여 넣거나 직접 적으면 바로 확인해요"></textarea>
     <div class="row">
       <button id="btnCheck" title="적어 넣은 주소를 다시 확인해요">확인</button>
@@ -45,11 +51,26 @@
       <button id="btnAdd" class="primary" title="새 제외 단지를 목록에 넣어요">＋ 단지 추가</button>
       <input id="q" type="search" placeholder="목록에서 찾기" title="단지 이름·주소·이유로 목록을 찾아요">
     </div>
+    <button id="btnHere2" class="here" title="지금 서 있는 곳(방금 배달한 곳)의 위치로 주소를 찾아 제외 단지에 넣어요">📍 지금 여기를 제외 단지로</button>
     <ul id="list" class="list"></ul>
     <p id="empty" class="note">아직 목록이 비었어요. [＋ 단지 추가]를 누르세요.</p>
   </section>
 
   <!-- 나누기 -->
+  <!-- 🔑 공동현관 비밀번호 -->
+  <section id="tab-code" class="pane">
+    <button id="btnCNear" class="big" title="지금 서 있는 곳 근처(150m)에 저장한 공동현관 비밀번호를 찾아요">📍 지금 여기 비밀번호</button>
+    <div id="cnear"></div>
+    <div class="row two">
+      <button id="btnCHere" class="here" title="지금 위치로 주소를 채워 새 비밀번호를 넣어요">📍 지금 여기<br>비번 추가</button>
+      <button id="btnCAdd" class="here" title="건물 이름·주소를 직접 적어 비밀번호를 넣어요">＋ 직접<br>추가</button>
+    </div>
+    <input id="cq" type="search" placeholder="비번 목록에서 찾기" title="건물 이름·주소·메모로 찾아요" style="margin-top:8px">
+    <ul id="clist" class="list"></ul>
+    <p id="cempty" class="note">아직 저장한 비밀번호가 없어요.</p>
+    <p class="note">🔒 비밀번호는 <b>이 폰에만</b> 저장되고, 평소엔 ●●●● 로 가려져요([보기]는 8초만). 주소 확인 때 맞는 건물이면 함께 나와요. 나누기에는 직접 고를 때만 들어가요.</p>
+  </section>
+
   <section id="tab-share" class="pane">
     <h2>📱 동료에게 앱 알려 주기</h2>
     <div class="qrbox">
@@ -62,6 +83,7 @@
       <p class="note">동료 폰 카메라로 QR을 찍으면 바로 열려요. (단지 목록은 아래 [내보내기]로 따로 보내요)</p>
     </div>
     <h2>내보내기</h2>
+    <label class="chk" title="체크하면 공동현관 비밀번호도 같이 보내요. 믿을 수 있는 동료에게만"><input type="checkbox" id="incCodes"> 🔑 비밀번호도 함께 보내기 <small>(믿을 수 있는 동료에게만)</small></label>
     <div class="col">
       <button id="btnExportFile" title="목록을 파일(.json)로 저장해요. 카톡 등으로 보내면 돼요">💾 파일로 저장</button>
       <button id="btnShareFile" title="폰의 공유하기로 목록 파일을 바로 보내요">📤 공유하기로 보내기</button>
@@ -87,6 +109,9 @@
       <li>이 앱 <b>주소 확인</b>에서 [📋 붙여넣기] → 🔴 제외 단지 / 🟢 괜찮음 이 크게 나와요.</li>
       <li><b>공유로 바로 받기(안드로이드)</b>: 홈 화면에 설치한 뒤, 배달 앱이나 지도·문자에서 주소 <b>공유</b> → 목록에서 <b>천룡인아웃</b>을 고르면 바로 판정해요. (공유 단추가 없는 화면은 복사 → 붙여넣기)</li>
       <li>결과와 목록의 <b>🗺 네이버 지도 / 🗺 카카오맵</b> 단추를 누르면 그 주소가 지도로 열려요(앱이 있으면 앱으로).</li>
+      <li><b>🔑 비번 탭</b>: 1층 공동현관 비밀번호를 적어 둬요. 건물 앞에서 <b>[📍 지금 여기 비밀번호]</b>를 누르면 150m 안의 비밀번호가 나와요. 주소 확인 때도 맞는 건물이면 함께 보여요. 평소엔 ●●●● 로 가려져 있어요.</li>
+      <li><b>📷 현장 사진</b>: 찍으면 사진 아래에 <b>시간·날짜·주소·위도/경도</b>가 찍혀요(타임마크처럼). 저장·보내기, 또는 [이 곳을 제외 단지로] 누르면 주소와 사진이 함께 들어가요. (사진은 이 폰에만, 목록 나누기에는 안 들어가요)</li>
+      <li><b>📍 방금 배달한 곳</b>: 배달을 마친 그 자리에서 누르면 폰 위치로 주소를 찾아 채워 줘요. 이름·이유만 고르고 저장. (위치는 이 단추를 누를 때만 주소 찾기(OpenStreetMap)에 보내요. 주소가 조금 다르면 고쳐 주세요)</li>
       <li><b>나누기</b>에서 동료 폰으로 <b>QR</b>을 찍게 하면 이 앱이 바로 열려요. 목록을 파일·글자로 동료와 주고받아요.</li>
     </ol>
     <h2>홈 화면에 넣기</h2>
@@ -118,6 +143,12 @@
     <label>주소 일부
       <input id="fAddr" placeholder="예: 강남구 도곡로 123" title="도로명·번지 등 주소 일부. 이름이 안 나와도 주소로 찾아요">
     </label>
+    <div class="row">
+      <button type="button" id="btnLocate" title="지금 서 있는 곳의 위치로 주소 칸을 채워요">📍 지금 위치로 채우기</button>
+      <button type="button" id="btnCamForm" title="현장 사진을 찍어 이 단지에 붙여요. 시간·주소가 사진에 찍혀요">📷 현장 사진</button>
+    </div>
+    <div id="fPos" class="pos"></div>
+    <div id="fPhoto" class="fphoto"></div>
     <div class="lbl">이유 <small>(여러 개 골라도 돼요)</small></div>
     <div id="reasons" class="chips"></div>
     <label>🪜 몇 층부터 제외 <small>(엘리베이터 없는 빌라 등 · 비우면 층 상관없이 제외)</small>
@@ -135,8 +166,48 @@
   </form>
 </dialog>
 
+<!-- 비밀번호 추가/고치기 -->
+<dialog id="codeDlg">
+  <form id="cfrm" method="dialog">
+    <h2 id="cTitle">비밀번호 추가</h2>
+    <label>건물·단지 이름 <small>(꼭)</small>
+      <input id="cName" required placeholder="예: 행복빌라" title="건물이나 단지 이름을 적어요">
+    </label>
+    <label>주소 일부
+      <input id="cAddr" placeholder="예: 마포구 망원동 411-7" title="주소 확인 때 이 주소면 비밀번호가 함께 나와요">
+    </label>
+    <div class="row"><button type="button" id="btnCLocate" title="지금 서 있는 곳의 위치로 주소를 채워요">📍 지금 위치로 채우기</button></div>
+    <div id="cPos" class="pos"></div>
+    <label>공동현관 비밀번호 <small>(꼭)</small>
+      <input id="cCode" required autocomplete="off" placeholder="예: #1234*  /  종 누르고 5678" title="1층 공동현관 비밀번호를 적어요">
+    </label>
+    <label>메모
+      <input id="cMemo" placeholder="예: 후문 쪽 현관, 102동만" title="어느 문인지 등 기억할 것을 적어요">
+    </label>
+    <div class="row end">
+      <button type="button" id="btnCDel" class="danger" title="이 비밀번호를 지워요">지우기</button>
+      <span class="grow"></span>
+      <button type="button" id="btnCCancel" title="저장하지 않고 닫아요">취소</button>
+      <button type="submit" class="primary" title="이 내용으로 저장해요">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 찍은 사진 보기 -->
+<dialog id="shotDlg">
+  <div class="shot">
+    <img id="shotImg" alt="시간·주소가 찍힌 현장 사진">
+    <div class="col">
+      <button type="button" id="btnShotSave" class="primary" title="시간·주소가 찍힌 사진을 폰에 저장해요">💾 사진 저장</button>
+      <button type="button" id="btnShotShare" title="사진을 카톡 등으로 바로 보내요">📤 사진 보내기</button>
+      <button type="button" id="btnShotAdd" title="이 사진을 찍은 곳을 제외 단지로 넣어요(주소·위치·사진이 채워져요)">🔴 이 곳을 제외 단지로</button>
+      <button type="button" id="btnShotClose" title="사진 창을 닫아요">닫기</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="qr.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
