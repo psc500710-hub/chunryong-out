@@ -807,8 +807,14 @@
   };
 
   // ---------- ◀ 옆 바로가기 판 (엣지 패널처럼) ----------
-  var APP_KEY = 'exclDanji.apps.v1';
-  var APP_PRESETS = [ // 플레이스토어에서 확인한 패키지 이름 (2026-12-10)
+  var FEATS = [ // 이 앱 기능
+    { k: 'cam', name: '카메라', ic: '📷' }, { k: 'check', name: '천룡인', img: 'chunryong.svg?v=18' },
+    { k: 'paste', name: '붙여넣기', ic: '📋' }, { k: 'code', name: '현관 비번', ic: '🔑' },
+    { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
+    { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
+    { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
+  ];
+  var APP_PRESETS = [ // 다른 앱 (플레이스토어에서 확인한 패키지 이름, 2026-12-10)
     { id: 'com.woowahan.bros', name: '배민커넥트', ic: '🛵' },
     { id: 'com.coupang.mobile.eats.courier', name: '쿠팡이츠', ic: '🚚' },
     { id: 'com.oceangalaxy.camera.new', name: '타임마크', ic: '⏱' },
@@ -816,73 +822,90 @@
     { id: 'net.daum.android.map', name: '카카오맵', ic: '🧭' },
     { id: 'com.skt.tmap.ku', name: '티맵', ic: '🚗' }
   ];
-  var myApps;
+  var APP_KEY = 'exclDanji.apps.v1', SIDE_KEY = 'exclDanji.side.v1';
+  var myApps, sideSel; // myApps = 링크로 넣은 다른 앱, sideSel = 옆에 보낼 것 (순서대로) 'f:cam' / 'a:패키지'
   try { myApps = JSON.parse(localStorage.getItem(APP_KEY)); } catch (e) { myApps = null; }
-  if (!Array.isArray(myApps)) myApps = APP_PRESETS.slice(0, 2).concat([APP_PRESETS[3], APP_PRESETS[4]]);
-  function saveApps() { localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
+  try { sideSel = JSON.parse(localStorage.getItem(SIDE_KEY)); } catch (e) { sideSel = null; }
+  if (!Array.isArray(myApps)) myApps = [];
+  myApps = myApps.filter(function (a) { return a && a.id && !APP_PRESETS.some(function (p) { return p.id === a.id; }); });
+  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
+    'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'a:net.daum.android.map'];
+  function saveSide() { localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel)); localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
   function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function renderApps() {
-    $('sdApps').innerHTML = myApps.map(function (a, i) {
-      return '<button data-app="' + i + '" title="' + escH(a.name) + ' 앱을 열어요"><span>' + escH(a.ic || '📱') + '</span>' + escH(a.name) + '</button>';
-    }).join('') || '<p class="sd-none">아래 단추로 앱을 넣어요</p>';
-    $('appPick').innerHTML = APP_PRESETS.concat(myApps.filter(function (a) { return !APP_PRESETS.some(function (p) { return p.id === a.id; }); }))
-      .map(function (a) {
-        var on = myApps.some(function (m) { return m.id === a.id; });
-        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-pick="' + escH(a.id) + '" data-nm="' + escH(a.name) + '" data-ic="' + escH(a.ic || '📱') + '" title="' + (on ? '바로가기에서 빼요' : '바로가기에 넣어요') + '">' + escH(a.ic || '📱') + ' ' + escH(a.name) + (on ? ' ✓' : '') + '</button>';
-      }).join('');
+  function catalog() {
+    return FEATS.map(function (f) { return { key: 'f:' + f.k, name: f.name, ic: f.ic, img: f.img, kind: '이 앱' }; })
+      .concat(APP_PRESETS.concat(myApps).map(function (a) { return { key: 'a:' + a.id, id: a.id, name: a.name, ic: a.ic || '📱', kind: '다른 앱', mine: !APP_PRESETS.some(function (p) { return p.id === a.id; }) }; }));
   }
-  function launchApp(a) { // 폰에 깔린 앱을 열기만 함 (앱 안은 건드리지 않음). 없으면 플레이스토어
-    var store = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(a.id);
+  function find(key) { return catalog().filter(function (c) { return c.key === key; })[0]; }
+  function icon(c) { return c.img ? '<img src="' + c.img + '" alt="">' : escH(c.ic); }
+  function renderSide() {
+    sideSel = sideSel.filter(find);
+    $('sdGrid').innerHTML = sideSel.map(function (k) {
+      var c = find(k);
+      return '<button data-key="' + escH(k) + '" class="' + (k === 'f:torch' && torchStream ? 'on' : '') + '" title="' + escH(c.name) + (c.kind === '다른 앱' ? ' 앱을 열어요' : '') + '"><span>' + icon(c) + '</span>' + escH(c.name) + '</button>';
+    }).join('') || '<p class="sd-none">⚙️ 설정에서 넣어요</p>';
+    var row = function (c, act) {
+      var i = sideSel.indexOf(c.key);
+      return '<li><span class="sl-ic">' + icon(c) + '</span><span class="sl-nm">' + escH(c.name) + ' <small>' + c.kind + '</small></span>' +
+        (act === 'del' ? (i > 0 ? '<button type="button" class="mini" data-up="' + escH(c.key) + '" title="한 칸 위로 올려요">▲</button>' : '') +
+          '<button type="button" class="mini" data-del="' + escH(c.key) + '" title="옆 바로가기에서 빼요">제거</button>'
+          : '<button type="button" class="mini primary" data-add="' + escH(c.key) + '" title="옆 바로가기에 넣어요">추가</button>' +
+            (c.mine ? '<button type="button" class="mini danger" data-forget="' + escH(c.key) + '" title="목록에서 이 앱을 지워요">지우기</button>' : '')) + '</li>';
+    };
+    $('sideSelList').innerHTML = sideSel.map(function (k) { return row(find(k), 'del'); }).join('') || '<li class="note">아직 없어요. 아래에서 [추가]를 누르세요.</li>';
+    $('sideSelN').textContent = fmt(sideSel.length);
+    $('sideAllList').innerHTML = catalog().filter(function (c) { return sideSel.indexOf(c.key) < 0; }).map(function (c) { return row(c, 'add'); }).join('') || '<li class="note">모두 넣었어요.</li>';
+  }
+  function launchApp(id) { // 폰에 깔린 앱을 열기만 함 (앱 안은 건드리지 않음). 없으면 플레이스토어
+    var store = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(id);
     if (!/android/i.test(navigator.userAgent)) { window.open(store, '_blank'); toast('앱 바로 열기는 안드로이드 폰에서 돼요.'); return; }
-    location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + a.id +
+    location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + id +
       ';S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
   }
   function sideOpen(on) { document.body.classList.toggle('sideopen', on); $('sideBack').hidden = !on; }
   $('sideTab').onclick = function () { sideOpen(!document.body.classList.contains('sideopen')); };
   $('sideBack').onclick = function () { sideOpen(false); };
-  $('sdApps').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-app]'); if (!b) return;
-    sideOpen(false); launchApp(myApps[+b.dataset.app]);
-  });
-  $('sdMine').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-sd]'); if (!b) return;
-    var k = b.dataset.sd;
-    if (k === 'torch') { quickTorch(); return; }
+  $('sdGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-key]'); if (!b) return;
+    var k = b.dataset.key;
+    if (k === 'f:torch') { quickTorch(); return; }
     sideOpen(false);
+    if (k.indexOf('a:') === 0) { launchApp(k.slice(2)); return; }
+    k = k.slice(2);
     if (k === 'cam') openCam();
     else if (k === 'paste') { showTab('check'); $('btnPaste').click(); }
     else if (k === 'code') { showTab('code'); $('btnCNear').click(); }
     else if (k === 'here') addHere();
     else showTab(k);
   });
-  $('sdEdit').onclick = function () { renderApps(); $('appDlg').showModal(); };
-  $('setApps').onclick = $('sdEdit').onclick;
-  $('sdSet').onclick = function () { sideOpen(false); showTab('set'); };
-  $('appPick').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-pick]'); if (!b) return;
-    var id = b.dataset.pick, i = myApps.findIndex(function (m) { return m.id === id; });
-    if (i >= 0) myApps.splice(i, 1); else myApps.push({ id: id, name: b.dataset.nm, ic: b.dataset.ic });
-    saveApps(); renderApps();
+  $('sdEdit').onclick = function () { sideOpen(false); showTab('set'); setTimeout(function () { $('sideSelList').scrollIntoView({ block: 'start' }); }, 50); };
+  $('tab-set').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-add],[data-del],[data-up],[data-forget]'); if (!b) return;
+    if (b.dataset.add) sideSel.push(b.dataset.add);
+    if (b.dataset.del) sideSel.splice(sideSel.indexOf(b.dataset.del), 1);
+    if (b.dataset.up) { var i = sideSel.indexOf(b.dataset.up); sideSel.splice(i - 1, 0, sideSel.splice(i, 1)[0]); }
+    if (b.dataset.forget) myApps = myApps.filter(function (a) { return 'a:' + a.id !== b.dataset.forget; });
+    saveSide(); renderSide();
   });
   $('appAddLink').onclick = function () {
     var v = $('appLink').value.trim();
     var m = v.match(/[?&]id=([A-Za-z0-9_.]+)/) || v.match(/^([A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+)$/);
     if (!m) { toast('플레이스토어 앱 링크를 붙여 넣어 주세요.'); return; }
-    var id = m[1], nm = $('appName').value.trim() || id.split('.').pop();
-    if (myApps.some(function (a) { return a.id === id; })) { toast('이미 들어 있어요.'); return; }
-    myApps.push({ id: id, name: nm.slice(0, 12), ic: '📱' }); saveApps(); renderApps();
-    $('appLink').value = ''; $('appName').value = ''; toast('바로가기에 넣었어요: ' + nm);
+    var id = m[1], nm = ($('appName').value.trim() || id.split('.').pop()).slice(0, 12);
+    if (!find('a:' + id)) myApps.push({ id: id, name: nm, ic: '📱' });
+    if (sideSel.indexOf('a:' + id) < 0) sideSel.push('a:' + id);
+    saveSide(); renderSide();
+    $('appLink').value = ''; $('appName').value = ''; toast('옆 바로가기에 넣었어요: ' + nm);
   };
-  renderApps();
   // 🔦 손전등만 켜기 (뒤 카메라 불빛 · 이 앱이 켜져 있는 동안)
   var torchStream = null;
   function quickTorch() {
-    if (torchStream) { torchStream.getTracks().forEach(function (t) { t.stop(); }); torchStream = null; $('sdTorch').classList.remove('on'); toast('손전등 껐어요'); return; }
+    if (torchStream) { torchStream.getTracks().forEach(function (t) { t.stop(); }); torchStream = null; renderSide(); toast('손전등 껐어요'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 폰은 앱 안 손전등이 안 돼요.'); return; }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } } }).then(function (s) {
       var tr = s.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
       if (!caps.torch) { s.getTracks().forEach(function (t) { t.stop(); }); toast('이 폰은 앱 안 손전등이 안 돼요.'); return; }
-      return tr.applyConstraints({ advanced: [{ torch: true }] }).then(function () { torchStream = s; $('sdTorch').classList.add('on'); toast('🔦 손전등 켰어요 (다시 누르면 꺼져요)'); });
+      return tr.applyConstraints({ advanced: [{ torch: true }] }).then(function () { torchStream = s; renderSide(); toast('🔦 손전등 켰어요 (다시 누르면 꺼져요)'); });
     }).catch(function () { toast('손전등을 켜지 못했어요. 카메라 허용을 확인해 주세요.'); });
   }
 
@@ -895,7 +918,7 @@
   var shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); showTab('check'); }
 
-  renderList(); renderCodes(); check();
+  renderList(); renderCodes(); check(); renderSide();
 
   // ---------- 오프라인 ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
