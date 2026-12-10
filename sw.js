@@ -1,5 +1,5 @@
 // 오프라인용: 앱 파일을 폰에 담아 두고, 인터넷이 없어도 열리게
-var CACHE = 'chunryong-out-v6';
+var CACHE = 'chunryong-out-v9';
 var FILES = ['./', './index.html', './style.css', './qr.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -14,6 +14,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var same = new URL(e.request.url).origin === location.origin;
+  if (!same) return; // 주소 찾기 등 바깥 주소는 그냥 통과
   e.respondWith(fetch(e.request).then(function (r) {
     if (r.ok && same) {
       var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
