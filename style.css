@@ -177,3 +177,6 @@ body.noside .sidetab{display:none}
 .sl-nm small{font-weight:400;font-size:11.5px}
 .slist button.mini{padding:6px 11px;font-size:13px}
 .slist button.mini.primary{background:#444;color:#fff;border-color:#444}
+.mapbtn.navbtn{background:#2b4a6f;color:#fff;border-color:#2b4a6f;font-weight:700}
+
+.hm-g button.nav{background:#2f6b4f} .hm-g button.nav small{color:#d4eadf}
