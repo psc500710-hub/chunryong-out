@@ -206,3 +206,16 @@ body.noside .sidetab{display:none}
 .mlist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}
 .ml-t{color:var(--sub);font-size:13px;min-width:44px} .ml-p{flex:1;font-size:14px}
 .ml-m{flex-basis:100%;color:#666;padding-left:52px}
+/* ⭐ 밖으로 뺀 즐겨찾기 (왼쪽 가장자리) */
+.pindock{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;padding:6px 5px;background:rgba(29,43,69,var(--sd-op,.85));border-radius:0 14px 14px 0;box-shadow:2px 2px 8px rgba(0,0,0,.25)}
+.pindock[hidden]{display:none}
+.pindock button{width:46px;height:46px;padding:0;border-radius:12px;background:#fff;border:0;font-size:24px;display:flex;align-items:center;justify-content:center}
+.pindock button img{width:32px;height:32px}
+.pindock button.on{background:#ffe98a}
+body.camopen .pindock,body.sideopen .pindock{display:none}
+.sd-pin{background:#ffe98a!important;color:#222!important}
+body.pinmode #sdGrid button{outline:2px dashed #ffd23c;outline-offset:-3px}
+#sdGrid button.pinned{position:relative}
+#sdGrid button.pinned::after{content:"★";position:absolute;top:2px;right:5px;color:#f5b400;font-size:15px}
+.mini.star{font-size:17px;color:#b88a00;background:#fff}
+.mini.star.on{background:#ffe98a}
