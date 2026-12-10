@@ -634,38 +634,37 @@
   function qAll() { return qdo('readonly', function (s) { return s.getAll(); }).then(function (l) { return l || []; }); }
   function qPut(x) { return qdo('readwrite', function (s) { s.put(x); }); }
   function qDel(id) { return qdo('readwrite', function (s) { s.delete(id); }); }
-  function loadGis() {
-    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
-    if (gLoading) return gLoading;
-    gLoading = new Promise(function (ok, bad) {
-      var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = ok; s.onerror = function () { gLoading = null; bad(new Error('gis')); };
-      document.head.appendChild(s);
-    });
-    return gLoading;
-  }
-  // 구글 로그인 창 (단추를 누른 순간에만 열어요)
+  // 구글 로그인: 팝업 대신 '페이지 이동' 방식 (홈 화면에 설치한 앱에서도 되도록)
+  var REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, ''); // https://psc500710-hub.github.io/chunryong-out/
+  var TOK_KEY = DRIVE_KEY + '.tok'; // 열쇠는 이 창을 닫으면 사라지는 곳(sessionStorage)에 1시간만
+  try { var st0 = JSON.parse(sessionStorage.getItem(TOK_KEY) || 'null'); if (st0 && st0.exp > Date.now()) { gTok = st0.t; gTokExp = st0.exp; } } catch (e) { }
   function getToken(prompt) {
-    return loadGis().then(function () {
-      return new Promise(function (ok, bad) {
-        var c = google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file',
-          callback: function (r) {
-            if (r.error) { bad(r); return; }
-            gTok = r.access_token; gTokExp = Date.now() + (r.expires_in - 60) * 1000;
-            localStorage.setItem(DRIVE_KEY + '.ok', '1'); ok(gTok);
-          },
-          error_callback: function (e) { bad(e); }
-        });
-        c.requestAccessToken({ prompt: prompt });
-      });
-    });
+    var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem(DRIVE_KEY + '.state', state);
+    localStorage.setItem(DRIVE_KEY + '.back', document.querySelector('.pane.on') ? document.querySelector('.pane.on').id : '');
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + [
+      'client_id=' + encodeURIComponent(GOOGLE_CLIENT_ID), 'redirect_uri=' + encodeURIComponent(REDIRECT),
+      'response_type=token', 'scope=' + encodeURIComponent('https://www.googleapis.com/auth/drive.file'),
+      'include_granted_scopes=true', 'state=' + state, prompt ? 'prompt=' + prompt : ''].filter(Boolean).join('&');
+    return new Promise(function () { }); // 구글로 넘어감
   }
+  // 구글에서 돌아왔을 때 (#access_token=...)
+  (function () {
+    if (location.hash.indexOf('access_token=') < 0 && location.hash.indexOf('error=') < 0) return;
+    var p = {}; location.hash.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+    history.replaceState(null, '', location.pathname + location.search);
+    var back = localStorage.getItem(DRIVE_KEY + '.back');
+    setTimeout(function () { if (back) showTab(back.replace(/^tab-/, '')); }, 0);
+    if (p.state !== localStorage.getItem(DRIVE_KEY + '.state')) { setTimeout(function () { toast('구글 연결을 못 했어요. 다시 눌러 주세요.'); }, 300); return; }
+    localStorage.removeItem(DRIVE_KEY + '.state');
+    if (p.error || !p.access_token) { setTimeout(function () { toast('구글 연결을 취소했어요.'); }, 300); return; }
+    gTok = p.access_token; gTokExp = Date.now() + ((+p.expires_in || 3600) - 60) * 1000;
+    sessionStorage.setItem(TOK_KEY, JSON.stringify({ t: gTok, exp: gTokExp }));
+    localStorage.setItem(DRIVE_KEY, '1'); localStorage.setItem(DRIVE_KEY + '.ok', '1');
+    setTimeout(function () { toast('☁ 구글 드라이브에 연결했어요. 찍으면 \'' + FOLDER_NAME + '\' 폴더에 올라가요'); }, 300);
+  })();
   function tokenOk() { return !!gTok && Date.now() < gTokExp; }
-  function cloudWarm() { // 셔터를 누를 때: 열쇠가 없거나 끝났으면 새로 받기 (한 번 허락했으면 창이 잠깐 떴다 닫혀요)
-    if (!cloudOn() || !GOOGLE_CLIENT_ID || tokenOk()) return;
-    getToken('').then(function () { cloudFlush(); }, function () { paintCloud(); });
-  }
+  function cloudWarm() { } // 페이지 이동 방식이라 촬영 중에는 로그인하지 않음 (사진은 모아 뒀다가 연결하면 올림)
   function cloudAdd(shot) {
     if (!cloudOn() || !GOOGLE_CLIENT_ID || !shot || shot.queued) return;
     shot.queued = true;
@@ -677,7 +676,7 @@
   function driveFetch(url, opt) {
     opt = opt || {}; opt.headers = opt.headers || {}; opt.headers.Authorization = 'Bearer ' + gTok;
     return fetch(url, opt).then(function (r) {
-      if (r.status === 401) { gTok = null; throw new Error('401'); }
+      if (r.status === 401) { gTok = null; sessionStorage.removeItem(TOK_KEY); throw new Error('401'); }
       if (!r.ok) throw new Error('drive ' + r.status);
       return r.json();
     });
@@ -720,7 +719,7 @@
     var st = !GOOGLE_CLIENT_ID ? '준비 중이에요 (주인장이 구글 연결 열쇠를 넣으면 쓸 수 있어요)'
       : !cloudOn() ? '꺼져 있어요'
         : tokenOk() ? '✅ 연결됨 — 찍으면 바로 올라가요'
-          : localStorage.getItem(DRIVE_KEY + '.ok') ? '잠시 끊겼어요 (사진을 찍으면 다시 이어져요)' : '아직 연결 안 됨 — [구글 드라이브 연결]을 누르세요';
+          : localStorage.getItem(DRIVE_KEY + '.ok') ? '연결이 끝났어요 (1시간마다) — [☁ 연결]을 누르면 바로 이어져요. 사진은 모아 둬요' : '아직 연결 안 됨 — [구글 드라이브 연결]을 누르세요';
     if (waiting) st += ' · 올릴 사진 ' + fmt(waiting) + '장 대기';
     $('driveStat').textContent = st;
     b.textContent = waiting ? '☁ ' + fmt(waiting) + '장 대기' : tokenOk() ? '☁ 연결됨' : '☁ 연결';
@@ -729,12 +728,10 @@
   function cloudConnect() {
     if (!GOOGLE_CLIENT_ID) { toast('아직 준비 중이에요. 주인장이 구글 연결 열쇠를 넣으면 쓸 수 있어요.'); paintCloud(); return; }
     localStorage.setItem(DRIVE_KEY, '1');
-    getToken(localStorage.getItem(DRIVE_KEY + '.ok') ? '' : 'consent').then(function () {
-      toast('☁ 구글 드라이브에 연결했어요. 찍으면 \'' + FOLDER_NAME + '\' 폴더에 올라가요'); cloudFlush();
-    }, function () { toast('구글 연결을 못 했어요. 다시 눌러 주세요.'); paintCloud(); });
+    toast('구글 로그인 화면으로 가요…'); getToken(localStorage.getItem(DRIVE_KEY + '.ok') ? '' : 'consent');
   }
   $('setDrive').onchange = function () {
-    if (this.checked) cloudConnect(); else { localStorage.setItem(DRIVE_KEY, '0'); gTok = null; toast('구글 드라이브 저장을 껐어요'); }
+    if (this.checked) cloudConnect(); else { localStorage.setItem(DRIVE_KEY, '0'); gTok = null; sessionStorage.removeItem(TOK_KEY); toast('구글 드라이브 저장을 껐어요'); }
     paintCloud();
   };
   $('btnDrive').onclick = cloudConnect;
