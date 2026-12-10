@@ -169,8 +169,67 @@
   function mapLinks(q, it) {
     q = String(q || '').trim();
     if (!q && !(it && it.lat)) return '';
-    return '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('naver', q, it) + '" title="네이버 지도에서 이 곳을 열어요">🗺 네이버 지도</a>' +
+    var nv = NAVS[navPick()];
+    return '<a class="mapbtn navbtn" href="#" data-nav="1" data-q="' + esc(q) + '"' + (it && it.id ? ' data-id="' + esc(it.id) + '"' : '') +
+      ' title="' + nv.name + '으로 이 곳 길안내를 바로 시작해요 (설정에서 내비를 바꿀 수 있어요)">🧭 ' + nv.name + ' 길안내</a>' +
+      '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('naver', q, it) + '" title="네이버 지도에서 이 곳을 열어요">🗺 네이버 지도</a>' +
       '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('kakao', q, it) + '" title="카카오맵에서 이 곳을 열어요">🗺 카카오맵</a>';
+  }
+  // ---------- 🧭 원터치 길안내 (티맵 · 카카오맵 · 네이버지도 앱을 열어 길안내만 시작) ----------
+  var NAVS = {
+    tmap: { name: '티맵', pkg: 'com.skt.tmap.ku', scheme: 'tmap' },
+    kakao: { name: '카카오맵', pkg: 'net.daum.android.map', scheme: 'kakaomap' },
+    naver: { name: '네이버지도', pkg: 'com.nhn.android.nmap', scheme: 'nmap' }
+  };
+  function navPick() { var v = localStorage.getItem('exclDanji.nav'); return NAVS[v] ? v : 'tmap'; }
+  // 주소 → 위치 (건물·번지까지 정확히 찾았을 때만. 길 이름 정도면 null → 내비 앱에서 검색)
+  function geocode(q) {
+    var full = q.replace(/^서울(시)?\s/, '서울특별시 ').replace(/^(부산|대구|인천|광주|대전|울산)(시)?\s/, '$1광역시 ');
+    var u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&limit=1&accept-language=ko&q=' + encodeURIComponent(full);
+    var job = fetch(u).then(function (r) { return r.ok ? r.json() : []; }).then(function (a) {
+      var j = a && a[0]; if (!j) return null;
+      var nums = q.match(/\d+(-\d+)?/g), last = nums && nums[nums.length - 1];
+      if (last && (j.display_name || '').indexOf(last) < 0) return null; // 번지·건물 번호가 맞을 때만
+      if (j.category === 'highway' || /^(road|city|county|town|village|suburb|quarter|neighbourhood|state|municipality|city_district)$/.test(j.addresstype || '')) return null;
+      return { lat: +(+j.lat).toFixed(6), lng: +(+j.lon).toFixed(6) };
+    }).catch(function () { return null; });
+    return Promise.race([job, new Promise(function (r) { setTimeout(function () { r(null); }, 4000); })]);
+  }
+  function navUrl(kind, q, pos, name) {
+    var n = NAVS[kind], E = encodeURIComponent, app = E(location.hostname || 'baedareun');
+    var path = pos
+      ? (kind === 'tmap' ? 'route?goalname=' + E(name || q) + '&goalx=' + pos.lng + '&goaly=' + pos.lat
+        : kind === 'kakao' ? 'route?ep=' + pos.lat + ',' + pos.lng + '&by=CAR'
+          : 'navigation?dlat=' + pos.lat + '&dlng=' + pos.lng + '&dname=' + E(name || q) + '&appname=' + app)
+      : (kind === 'tmap' ? 'search?name=' + E(q) : kind === 'kakao' ? 'search?q=' + E(q) : 'search?query=' + E(q) + '&appname=' + app);
+    if (!/android/i.test(navigator.userAgent)) return n.scheme + '://' + path;
+    return 'intent://' + path + '#Intent;scheme=' + n.scheme + ';package=' + n.pkg +
+      ';S.browser_fallback_url=' + E('https://play.google.com/store/apps/details?id=' + n.pkg) + ';end';
+  }
+  function navGo(q, it) {
+    q = cleanForForm(String(q || '').replace(/https?:\/\/\S+/g, '').replace(/\d{2,3}-\d{3,4}-\d{4}/g, ''));
+    var kind = navPick();
+    if (!q && !(it && it.lat)) { toast('길안내할 주소가 없어요.'); return; }
+    var go = function (pos) {
+      toast('🧭 ' + NAVS[kind].name + (pos ? ' 길안내를 시작해요' : '에서 주소를 찾아요 (목적지를 눌러 주세요)'));
+      location.href = navUrl(kind, q, pos, it && it.name);
+    };
+    if (it && it.lat) go({ lat: it.lat, lng: it.lng });
+    else { toast('🧭 주소 찾는 중…'); geocode(q).then(go); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-nav]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    navGo(b.dataset.q, b.dataset.id ? items.find(function (x) { return x.id === b.dataset.id; }) : null);
+  }, true);
+  // 복사해 둔 주소로 바로 길안내 (첫 화면 · 옆 바로가기)
+  function navClipboard() {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t && t.trim()) { $('addr').value = t.trim(); check(); navGo(t.trim()); }
+        else { showTab('check'); toast('복사된 주소가 없어요. 배달 앱에서 주소를 먼저 복사하세요.'); }
+      }, function () { showTab('check'); toast('주소 칸에 붙여 넣고 🧭 길안내를 누르세요.'); });
+    } else { showTab('check'); toast('주소 칸에 붙여 넣고 🧭 길안내를 누르세요.'); }
   }
   function cleanForForm(s) { // 동·호수 빼고 주소 일부만
     return String(s).replace(/\d+\s*-\s*\d+\s*호?/g, '').replace(/[a-zA-Z]?\d+[a-zA-Z]?\s*(동|호|층)/g, '').replace(/\s+/g, ' ').trim();
@@ -299,6 +358,17 @@
   $('btnHere').onclick = addHere;
   $('btnHere2').onclick = addHere;
   $('goHere').onclick = addHere;
+  $('goNav').onclick = function () { navClipboard(); };
+  function paintNav() {
+    var k = navPick();
+    document.querySelectorAll('#navPick .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.nv === k); });
+    $('goNavSub').textContent = NAVS[k].name + ' · 복사한 주소로';
+  }
+  $('navPick').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-nv]'); if (!c) return;
+    localStorage.setItem('exclDanji.nav', c.dataset.nv); paintNav(); check(); renderList(); toast('🧭 길안내는 ' + NAVS[c.dataset.nv].name + '으로 열어요');
+  });
+  paintNav();
   $('btnLocate').onclick = locate;
 
   // ---------- 📷 현장 사진 (타임마크처럼 시간·주소·위치 도장) ----------
@@ -808,7 +878,7 @@
 
   // ---------- ◀ 옆 바로가기 판 (엣지 패널처럼) ----------
   var FEATS = [ // 이 앱 기능
-    { k: 'cam', name: '카메라', ic: '📷' }, { k: 'check', name: '천룡인', img: 'chunryong.svg?v=18' },
+    { k: 'cam', name: '카메라', ic: '📷' }, { k: 'nav', name: '길안내', ic: '🧭' }, { k: 'check', name: '천룡인', img: 'chunryong.svg?v=18' },
     { k: 'paste', name: '붙여넣기', ic: '📋' }, { k: 'code', name: '현관 비번', ic: '🔑' },
     { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
     { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
@@ -828,7 +898,7 @@
   try { sideSel = JSON.parse(localStorage.getItem(SIDE_KEY)); } catch (e) { sideSel = null; }
   if (!Array.isArray(myApps)) myApps = [];
   myApps = myApps.filter(function (a) { return a && a.id && !APP_PRESETS.some(function (p) { return p.id === a.id; }); });
-  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
+  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:nav', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
     'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'a:net.daum.android.map'];
   function saveSide() { localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel)); localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
   function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -873,6 +943,7 @@
     if (k.indexOf('a:') === 0) { launchApp(k.slice(2)); return; }
     k = k.slice(2);
     if (k === 'cam') openCam();
+    else if (k === 'nav') navClipboard();
     else if (k === 'paste') { showTab('check'); $('btnPaste').click(); }
     else if (k === 'code') { showTab('code'); $('btnCNear').click(); }
     else if (k === 'here') addHere();
@@ -924,5 +995,5 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
-  window.__test = { norm: norm, match: match, floorOf: floorOf };
+  window.__test = { norm: norm, match: match, floorOf: floorOf, navUrl: navUrl, geocode: geocode };
 })();
