@@ -1050,6 +1050,7 @@
     { k: 'paste', name: '붙여넣기', ic: '📋' }, { k: 'code', name: '현관 비번', ic: '🔑' },
     { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
     { k: 'money', name: '수입 장부', ic: '💰' }, { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
+    { k: 'wx', name: '날씨·비', ic: '🌦' }, { k: 'gas', name: '주변 주유소', ic: '⛽' },
     { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
   ];
   var APP_PRESETS = [ // 다른 앱 (플레이스토어에서 확인한 패키지 이름, 2026-12-10)
@@ -1058,7 +1059,16 @@
     { id: 'com.oceangalaxy.camera.new', name: '타임마크', ic: '⏱' },
     { id: 'com.nhn.android.nmap', name: '네이버지도', ic: '🗺' },
     { id: 'net.daum.android.map', name: '카카오맵', ic: '🧭' },
-    { id: 'com.skt.tmap.ku', name: '티맵', ic: '🚗' }
+    { id: 'com.skt.tmap.ku', name: '티맵', ic: '🚗' },
+    // 2026-12-11 추가 (플레이스토어에서 확인)
+    { id: 'kr.go.kma.weatherapp', name: '기상청 날씨', ic: '🌦' }, { id: 'cheehoon.ha.particulateforecaster', name: '미세미세', ic: '😷' },
+    { id: 'com.windyty.android', name: 'Windy 바람', ic: '🌬' }, { id: 'com.lge.opinet', name: '오피넷', ic: '⛽' },
+    { id: 'com.hyundaioilbank.android', name: '현대오일뱅크', ic: '⛽' }, { id: 'com.gscaltex.energyplus', name: 'GS칼텍스', ic: '⛽' },
+    { id: 'kr.go.nts.android', name: '손택스(홈택스)', ic: '🧾' }, { id: 'kr.co.buildup.baedaltok', name: '배달톡', ic: '💬' },
+    { id: 'com.realbyteapps.moneymanagerfree', name: '편한가계부', ic: '📒' }, { id: 'com.rainist.banksalad2', name: '뱅크샐러드', ic: '🥗' },
+    { id: 'viva.republica.toss', name: '토스', ic: '💙' }, { id: 'com.kakaopay.app', name: '카카오페이', ic: '💛' },
+    { id: 'com.naverfin.payapp', name: '네이버페이', ic: '💚' }, { id: 'com.kakao.talk', name: '카카오톡', ic: '🗨' },
+    { id: 'com.google.android.apps.maps', name: '구글 지도', ic: '🌍' }, { id: 'com.digibites.accubattery', name: '배터리', ic: '🔋' }
   ];
   var APP_KEY = 'exclDanji.apps.v1', SIDE_KEY = 'exclDanji.side.v1';
   var myApps, sideSel; // myApps = 링크로 넣은 다른 앱, sideSel = 옆에 보낼 것 (순서대로) 'f:cam' / 'a:패키지'
@@ -1066,12 +1076,17 @@
   try { sideSel = JSON.parse(localStorage.getItem(SIDE_KEY)); } catch (e) { sideSel = null; }
   if (!Array.isArray(myApps)) myApps = [];
   myApps = myApps.filter(function (a) { return a && a.id && !APP_PRESETS.some(function (p) { return p.id === a.id; }); });
-  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:nav', 'f:money', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
+  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:nav', 'f:money', 'f:wx', 'f:gas', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
     'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'a:net.daum.android.map'];
   // 2026-12-11 사용자: '수입 장부를 옆 바로가기에 넣어줘' → 이미 쓰던 폰에도 한 번 넣어 줌 (길안내 다음 자리)
   if (!localStorage.getItem('exclDanji.side.mig1')) {
     if (sideSel.indexOf('f:money') < 0) { var at = sideSel.indexOf('f:nav'); sideSel.splice(at >= 0 ? at + 1 : Math.min(1, sideSel.length), 0, 'f:money'); }
     localStorage.setItem('exclDanji.side.mig1', '1'); localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel));
+  }
+  // 2026-12-11 사용자: '날씨, 주유소 등등' → 옆 바로가기에 한 번 넣어 줌
+  if (!localStorage.getItem('exclDanji.side.mig2')) {
+    ['f:gas', 'f:wx'].forEach(function (k) { if (sideSel.indexOf(k) < 0) { var at = sideSel.indexOf('f:money'); sideSel.splice(at >= 0 ? at + 1 : sideSel.length, 0, k); } });
+    localStorage.setItem('exclDanji.side.mig2', '1'); localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel));
   }
   function saveSide() { localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel)); localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
   function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1148,7 +1163,58 @@
     else if (k === 'paste') { showTab('check'); $('btnPaste').click(); }
     else if (k === 'code') { showTab('code'); $('btnCNear').click(); }
     else if (k === 'here') addHere();
+    else if (k === 'wx') weatherNow();
+    else if (k === 'gas') gasNear();
     else showTab(k);
+  }
+  // ---------- 🌦 날씨·비 (Open-Meteo · 위치는 약 1km 단위로만 보냄) ----------
+  function quickPos() {
+    return new Promise(function (ok, bad) {
+      if (!navigator.geolocation) { bad({ code: 9 }); return; }
+      navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lng: p.coords.longitude }); }, bad, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+    });
+  }
+  var WX = { 0: ['☀️', '맑음'], 1: ['🌤', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'], 45: ['🌫', '안개'], 48: ['🌫', '안개'],
+    51: ['🌦', '이슬비'], 53: ['🌦', '이슬비'], 55: ['🌦', '이슬비'], 61: ['🌧', '비'], 63: ['🌧', '비'], 65: ['🌧', '큰비'], 66: ['🌧', '어는 비'], 67: ['🌧', '어는 비'],
+    71: ['🌨', '눈'], 73: ['🌨', '눈'], 75: ['❄️', '큰눈'], 77: ['🌨', '싸락눈'], 80: ['🌦', '소나기'], 81: ['🌧', '소나기'], 82: ['⛈', '센 소나기'],
+    85: ['🌨', '눈 소나기'], 86: ['❄️', '눈 소나기'], 95: ['⛈', '뇌우'], 96: ['⛈', '뇌우'], 99: ['⛈', '뇌우'] };
+  function weatherNow() {
+    $('wxBody').innerHTML = '<p class="note">📍 위치 찾는 중…</p>'; $('wxDlg').showModal();
+    quickPos().then(function (p) {
+      $('wxBody').innerHTML = '<p class="note">🌦 날씨 받는 중…</p>';
+      var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(2) + '&longitude=' + p.lng.toFixed(2) +
+        '&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code' +
+        '&forecast_hours=8&timezone=Asia%2FSeoul&wind_speed_unit=ms';
+      return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    }).then(function (j) {
+      var c = j.current, w = WX[c.weather_code] || ['🌡', ''], h = j.hourly;
+      var rainAt = -1;
+      for (var i = 0; i < h.time.length; i++) if (h.precipitation_probability[i] >= 60 || h.precipitation[i] >= 0.5) { rainAt = i; break; }
+      var warn = rainAt < 0 ? '<p class="wx-ok">👍 앞으로 8시간 비 소식 없어요</p>'
+        : '<p class="wx-warn">☔ ' + (rainAt === 0 ? '지금' : +h.time[rainAt].slice(11, 13) + '시쯤') + ' 비 예보 — 우비 챙기세요</p>';
+      if (c.wind_speed_10m >= 9) warn += '<p class="wx-warn">🌬 바람이 세요 (초속 ' + Math.round(c.wind_speed_10m) + 'm) — 오토바이 조심</p>';
+      $('wxBody').innerHTML = '<div class="wx-now"><span class="wx-ic">' + w[0] + '</span><b>' + Math.round(c.temperature_2m) + '°</b><span>' + w[1] +
+        '<br><small>체감 ' + Math.round(c.apparent_temperature) + '° · 바람 ' + Math.round(c.wind_speed_10m) + 'm/s</small></span></div>' + warn +
+        '<div class="wx-hrs">' + h.time.map(function (t, i) {
+          var x = WX[h.weather_code[i]] || ['', ''];
+          return '<div><small>' + +t.slice(11, 13) + '시</small><span>' + x[0] + '</span><b>' + Math.round(h.temperature_2m[i]) + '°</b><small class="' + (h.precipitation_probability[i] >= 60 ? 'rain' : '') + '">☂' + h.precipitation_probability[i] + '%</small></div>';
+        }).join('') + '</div><p class="note">자료: Open-Meteo (기상청과 조금 다를 수 있어요)</p>';
+    }).catch(function (err) {
+      $('wxBody').innerHTML = '<p class="note">' + (err && err.code ? placeError(err) : '날씨를 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.') + '</p>';
+    });
+  }
+  $('wxDlg').addEventListener('click', function (e) {
+    if (e.target.closest('[data-wx=close]') || e.target === this) this.close();
+    if (e.target.closest('[data-wx=kma]')) { this.close(); launchApp('kr.go.kma.weatherapp'); }
+  });
+  // ---------- ⛽ 주변 주유소 (카카오맵에서 '주유소' 검색 · 지도 앱을 열기만 함) ----------
+  function gasNear() {
+    var web = 'https://m.map.kakao.com/actions/searchView?q=' + encodeURIComponent('주유소');
+    if (!/android/i.test(navigator.userAgent)) { window.open(web, '_blank'); return; }
+    toast('⛽ 카카오맵에서 주변 주유소를 열어요');
+    quickPos().then(function (p) { return '&p=' + p.lat.toFixed(5) + ',' + p.lng.toFixed(5); }, function () { return ''; }).then(function (pp) {
+      location.href = 'intent://search?q=' + encodeURIComponent('주유소') + pp + '#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+    });
   }
   $('sdEdit').onclick = function () { sideOpen(false); showTab('set'); setTimeout(function () { $('sideSelList').scrollIntoView({ block: 'start' }); }, 50); };
   $('tab-set').addEventListener('click', function (e) {
