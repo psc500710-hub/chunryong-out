@@ -7,17 +7,17 @@
 <meta name="description" content="배다른민족 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=17">
+<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body class="at-home">
 <header class="top">
-  <h1><img src="icon.svg?v=17" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
+  <h1><img src="icon.svg?v=18" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
   <nav class="tabs" role="tablist">
     <button class="tab home" data-tab="home" title="첫 화면(큰 단추 모음)으로 가요" aria-label="첫 화면">🏠</button>
     <button class="tab" data-tab="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 확인해요">👑 확인</button>
@@ -32,13 +32,13 @@
   <!-- 첫 화면 -->
   <section id="tab-home" class="pane on">
     <div class="hm-top">
-      <img src="icon.svg?v=17" alt="" class="hm-logo">
+      <img src="icon.svg?v=18" alt="" class="hm-logo">
       <div class="hm-name">배다른민족</div>
       <small>라이더를 위한 도우미 · 배달 앱은 건드리지 않아요</small>
     </div>
     <div class="hm-g">
       <button class="hm-w cam" id="goCam" title="사진을 찍으면 시간·날짜·주소·작은 지도가 사진에 찍혀요(타임마크처럼). 손전등도 돼요"><span class="i">📷</span><span><b>위치 카메라</b><br><small>시간 · 주소 · 지도가 찍혀요</small></span></button>
-      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=17" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
+      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=18" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
       <button data-go="list" title="내가 피하는 단지 목록을 보고 고쳐요"><span class="i">📋</span><b>내 목록</b><small><span id="hcnt">0</span>곳</small></button>
       <button data-go="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요"><span class="i">🔑</span><b>현관 비번</b><small><span id="hccnt">0</span>곳</small></button>
       <button id="goHere" title="지금 서 있는 곳(방금 배달한 곳)을 바로 제외 단지로 넣어요"><span class="i">📍</span><b>여기 제외</b><small>방금 배달한 곳</small></button>
@@ -130,7 +130,15 @@
       <label title="바로가기 판과 ◀ 손잡이를 얼마나 비치게 할지 정해요">투명도 <b id="sdOpV">100%</b><input id="sdOp" type="range" min="30" max="100" step="5"></label>
       <label title="바로가기 판의 단추 크기를 정해요">크기 <b id="sdSzV">100%</b><input id="sdSz" type="range" min="70" max="140" step="5"></label>
     </div>
-    <button id="setApps" title="바로가기 판에 넣을 다른 앱(배민커넥트 · 지도 등)을 고르거나 빼요">📱 바로가기에 넣을 앱 고르기</button>
+    <h2>◀ 옆으로 보낼 것 <span class="badge" id="sideSelN">0</span></h2>
+    <p class="note">옆 바로가기 판에 이 순서대로 보여요. ▲ 로 순서를 바꿔요.</p>
+    <ul id="sideSelList" class="slist"></ul>
+    <h2>전체 목록</h2>
+    <ul id="sideAllList" class="slist"></ul>
+    <h2>다른 앱 넣기</h2>
+    <p class="note">플레이스토어에서 그 앱 화면 → <b>⋮ → 공유 → 링크 복사</b> 후 아래에 붙여 넣으세요.</p>
+    <input id="appLink" placeholder="예: https://play.google.com/store/apps/details?id=…" title="플레이스토어 앱 링크를 붙여 넣어요">
+    <div class="row"><input id="appName" placeholder="보일 이름 (예: 요기요 라이더)" title="옆 바로가기에 보일 이름"><button type="button" id="appAddLink" title="붙여 넣은 링크의 앱을 옆 바로가기에 넣어요">＋ 넣기</button></div>
     <p class="note">※ 이 설정은 이 폰에만 저장돼요.</p>
   </section>
 
@@ -270,37 +278,15 @@
 <div id="sideBack" class="sideback" hidden></div>
 <aside id="side" class="side" aria-label="바로가기 판">
   <div class="sd-h">바로가기</div>
-  <div class="sd-g" id="sdMine">
-    <button data-sd="cam" title="📷 위치 카메라를 바로 열어요"><span>📷</span>카메라</button>
-    <button data-sd="check" title="👑 천룡인(제외 단지) 확인 화면으로 가요"><span><img src="chunryong.svg?v=17" alt=""></span>천룡인</button>
-    <button data-sd="paste" title="복사해 둔 주소를 바로 붙여 넣고 확인해요"><span>📋</span>붙여넣기</button>
-    <button data-sd="code" title="🔑 공동현관 비밀번호 — 지금 여기 근처를 바로 찾아요"><span>🔑</span>현관 비번</button>
-    <button data-sd="here" title="📍 지금 서 있는 곳을 제외 단지로 넣어요"><span>📍</span>여기 제외</button>
-    <button data-sd="torch" id="sdTorch" title="🔦 손전등을 켜고 꺼요 (뒤 카메라 불빛)"><span>🔦</span>손전등</button>
-    <button data-sd="home" title="🏠 첫 화면으로 가요"><span>🏠</span>첫 화면</button>
-  </div>
-  <div class="sd-h">내 앱</div>
-  <div class="sd-g" id="sdApps"></div>
-  <button id="sdEdit" class="sd-edit" title="바로가기 판에 넣을 앱을 고르거나 빼요">＋ 앱 넣기·빼기</button>
+  <div class="sd-g" id="sdGrid"></div>
+  <button id="sdEdit" class="sd-edit" title="옆 바로가기에 넣을 기능·앱을 고르고 빼요 (설정 화면)">＋ 넣기·빼기</button>
   <button id="sdSet" class="sd-edit" style="margin-top:6px" title="투명도 · 크기 · 자동 저장 등을 정해요">⚙️ 설정</button>
 </aside>
 
-<!-- 내 앱 고르기 -->
-<dialog id="appDlg">
-  <form method="dialog" class="appfrm">
-    <h2>바로가기에 넣을 앱</h2>
-    <p class="note">눌러서 넣고 빼요. 폰에 깔린 앱이 바로 열려요(안드로이드). 없으면 플레이스토어가 열려요.</p>
-    <div id="appPick" class="apppick"></div>
-    <h2>다른 앱 넣기</h2>
-    <p class="note">플레이스토어에서 그 앱 화면 → <b>⋮ → 공유 → 링크 복사</b> 후 아래에 붙여 넣으세요.</p>
-    <input id="appLink" placeholder="예: https://play.google.com/store/apps/details?id=…" title="플레이스토어 앱 링크를 붙여 넣어요">
-    <input id="appName" placeholder="바로가기에 보일 이름 (예: 요기요 라이더)" title="바로가기 판에 보일 이름" style="margin-top:8px">
-    <div class="row end"><span class="grow"></span><button type="button" id="appAddLink" title="붙여 넣은 링크의 앱을 바로가기에 넣어요">＋ 넣기</button><button type="submit" class="primary" title="창을 닫아요">닫기</button></div>
-  </form>
-</dialog>
+
 
 <div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="qr.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
