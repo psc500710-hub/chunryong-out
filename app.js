@@ -366,7 +366,7 @@
     g.font = '700 ' + small + 'px sans-serif';
     var y = y0 + padd + big + Math.round(8 * u);
     wrapped.forEach(function (t) { g.fillText(t, padd * 2, y); y += Math.round(small * 1.35); });
-    g.globalAlpha = 0.8; g.font = '600 ' + Math.round(15 * u) + 'px sans-serif'; g.fillText('천룡인아웃', padd * 2, y); g.globalAlpha = 1;
+    g.globalAlpha = 0.8; g.font = '600 ' + Math.round(15 * u) + 'px sans-serif'; g.fillText('배다른민족', padd * 2, y); g.globalAlpha = 1;
     // 작은 사진 (단지에 붙여 저장)
     var t = document.createElement('canvas'), tk = 360 / Math.max(w, h);
     t.width = Math.round(w * tk); t.height = Math.round(h * tk);
@@ -378,7 +378,7 @@
   }
   function shotName(s) {
     var d = s.when;
-    return '천룡인아웃_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
+    return '배다른민족_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
   }
   $('btnShotSave').onclick = function () {
     if (!lastShot) return;
@@ -448,14 +448,14 @@
 
   // ---------- 나누기 ----------
   function payload() {
-    return { app: '천룡인아웃', v: 1, at: new Date().toISOString().slice(0, 10),
+    return { app: '배다른민족', v: 1, at: new Date().toISOString().slice(0, 10),
       items: items.map(function (it) { return { name: it.name, alias: it.alias, addr: it.addr, reasons: it.reasons, memo: it.memo, minFloor: +it.minFloor || 0, lat: +it.lat || 0, lng: +it.lng || 0 }; }),
       codes: $('incCodes').checked ? codes.map(function (c) { return { name: c.name, addr: c.addr, code: c.code, memo: c.memo, lat: +c.lat || 0, lng: +c.lng || 0 }; }) : [] };
   }
   $('incCodes').onchange = function () {
     if (this.checked && !confirm('공동현관 비밀번호도 함께 보낼까요?\n받은 사람은 모두 볼 수 있어요. 믿을 수 있는 동료에게만 보내세요.')) this.checked = false;
   };
-  function fileName() { return '천룡인아웃_제외단지_' + new Date().toISOString().slice(0, 10) + '.json'; }
+  function fileName() { return '배다른민족_제외단지_' + new Date().toISOString().slice(0, 10) + '.json'; }
   function blob() { return new Blob([JSON.stringify(payload(), null, 1)], { type: 'application/json' }); }
   function needItems() { if (!items.length && !($('incCodes').checked && codes.length)) { toast('내보낼 목록이 없어요.'); return false; } return true; }
   $('btnExportFile').onclick = function () {
@@ -468,13 +468,13 @@
     if (!needItems()) return;
     var f = new File([blob()], fileName(), { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: '천룡인아웃 제외 단지 목록' }).catch(function () {});
+      navigator.share({ files: [f], title: '배다른민족 제외 단지 목록' }).catch(function () {});
     } else toast('이 폰은 파일 공유가 안 돼요. [글자로 복사]를 쓰세요.');
   };
   $('btnCopyText').onclick = function () {
     if (!needItems()) return;
     var head = '[제외 단지 목록 ' + fmt(items.length) + '곳] ' + items.map(function (i) { return i.name; }).join(', ') +
-      '\n※ 아래 글자를 통째로 "천룡인아웃" 앱 [나누기 → 가져오기] 칸에 붙여 넣으세요.\n';
+      '\n※ 아래 글자를 통째로 "배다른민족" 앱 [나누기 → 가져오기] 칸에 붙여 넣으세요.\n';
     var text = head + JSON.stringify(payload());
     var done = function () { toast('복사했어요. 카톡 등에 붙여 넣어 보내세요.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
@@ -642,7 +642,7 @@
     else { fallbackCopy(APP_URL); done(); }
   };
   $('btnShareUrl').onclick = function () {
-    if (navigator.share) navigator.share({ title: '천룡인아웃', text: '배달 제외 단지 확인 앱 천룡인아웃', url: APP_URL }).catch(function () {});
+    if (navigator.share) navigator.share({ title: '배다른민족', text: '배달 제외 단지 확인 앱 배다른민족', url: APP_URL }).catch(function () {});
     else $('btnCopyUrl').click();
   };
 
