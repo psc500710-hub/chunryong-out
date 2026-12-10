@@ -51,6 +51,16 @@
 
   <!-- 나누기 -->
   <section id="tab-share" class="pane">
+    <h2>📱 동료에게 앱 알려 주기</h2>
+    <div class="qrbox">
+      <div id="qr" class="qr" title="동료 폰 카메라로 이 QR을 찍으면 천룡인아웃이 열려요"></div>
+      <div id="appUrl" class="url"></div>
+      <div class="row center">
+        <button id="btnCopyUrl" title="앱 주소를 복사해요. 카톡 등에 붙여 넣으면 돼요">🔗 주소 복사</button>
+        <button id="btnShareUrl" title="폰의 공유하기로 앱 주소를 보내요">📤 주소 보내기</button>
+      </div>
+      <p class="note">동료 폰 카메라로 QR을 찍으면 바로 열려요. (단지 목록은 아래 [내보내기]로 따로 보내요)</p>
+    </div>
     <h2>내보내기</h2>
     <div class="col">
       <button id="btnExportFile" title="목록을 파일(.json)로 저장해요. 카톡 등으로 보내면 돼요">💾 파일로 저장</button>
@@ -76,7 +86,8 @@
       <li>배달 앱에서 주소를 <b>길게 눌러 복사</b>.</li>
       <li>이 앱 <b>주소 확인</b>에서 [📋 붙여넣기] → 🔴 제외 단지 / 🟢 괜찮음 이 크게 나와요.</li>
       <li><b>공유로 바로 받기(안드로이드)</b>: 홈 화면에 설치한 뒤, 배달 앱이나 지도·문자에서 주소 <b>공유</b> → 목록에서 <b>천룡인아웃</b>을 고르면 바로 판정해요. (공유 단추가 없는 화면은 복사 → 붙여넣기)</li>
-      <li><b>나누기</b>에서 목록을 파일·글자로 동료와 주고받아요.</li>
+      <li>결과와 목록의 <b>🗺 네이버 지도 / 🗺 카카오맵</b> 단추를 누르면 그 주소가 지도로 열려요(앱이 있으면 앱으로).</li>
+      <li><b>나누기</b>에서 동료 폰으로 <b>QR</b>을 찍게 하면 이 앱이 바로 열려요. 목록을 파일·글자로 동료와 주고받아요.</li>
     </ol>
     <h2>홈 화면에 넣기</h2>
     <ul class="help">
@@ -125,6 +136,7 @@
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>
+<script src="qr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
