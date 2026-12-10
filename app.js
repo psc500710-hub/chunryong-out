@@ -169,7 +169,8 @@
     }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
     ul.innerHTML = show.map(function (it) {
       return '<li data-id="' + esc(it.id) + '" title="눌러서 고치거나 지워요"><div class="nm">🔴 ' + esc(it.name) + '</div>' +
-        (it.addr ? '<div class="ad">' + esc(it.addr) + '</div>' : '') +
+        (it.addr ? '<div class="ad"><a class="adlink" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' +
+          encodeURIComponent(it.addr + ' ' + it.name) + '" title="누르면 이 주소가 지도(네이버 지도)로 열려요">📍 ' + esc(it.addr) + '</a></div>' : '') +
         (+it.minFloor ? '<div class="ad">🪜 ' + fmt(it.minFloor) + '층부터 제외</div>' : '') +
         '<div class="maps">' + mapLinks(it.addr ? it.addr + ' ' + it.name : it.name) + '</div>' +
         '<div class="tags">' + (it.reasons || []).map(function (r) { return '<span class="tag">' + esc(r) + '</span>'; }).join('') + '</div></li>';
