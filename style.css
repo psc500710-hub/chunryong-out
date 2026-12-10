@@ -186,3 +186,23 @@ body.noside .sidetab{display:none}
 .navpick button{font-size:19px;font-weight:700;padding:15px;border-radius:14px;background:#fff;border-color:#bdbdbd}
 .navpick button.cancel{font-size:15px;font-weight:400;background:var(--btn)}
 .camtop #camCloud.on{background:rgba(60,150,90,.9);border-color:#6c6}
+
+/* 💰 수입 장부 */
+.mtop{display:flex;gap:10px;margin:2px 0 6px}
+.mt-today{flex:1.2;background:#2f6b4f;color:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column}
+.mt-today b{font-size:28px;line-height:1.2} .mt-today small{color:#d4eadf;font-size:12.5px}
+.mt-side{flex:1;display:flex;flex-direction:column;gap:6px}
+.mt-side div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column}
+.mt-side small{color:var(--sub);font-size:11.5px} .mt-side b{font-size:16px}
+.mplat .chip{font-size:16px;padding:9px 14px}
+#mAmt{font-size:20px;font-weight:700}
+.mquick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+.mquick button{font-size:17px;font-weight:700;padding:11px 4px;background:#fff}
+.msum{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+.ms-big{font-size:15px} .ms-big b{font-size:22px} .ms-big small{display:block;color:var(--sub)}
+.ms-row{display:flex;gap:8px;align-items:baseline;border-top:1px dashed #e3e3e3;padding-top:5px;margin-top:5px}
+.ms-row span{flex:1} .ms-row small{color:var(--sub);min-width:40px;text-align:right}
+.mlist{list-style:none;padding:0;margin:6px 0}
+.mlist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}
+.ml-t{color:var(--sub);font-size:13px;min-width:44px} .ml-p{flex:1;font-size:14px}
+.ml-m{flex-basis:100%;color:#666;padding-left:52px}
