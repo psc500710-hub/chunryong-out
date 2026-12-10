@@ -7,17 +7,17 @@
 <meta name="description" content="배다른민족 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=11" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=11">
+<link rel="icon" href="icon.svg?v=13" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="at-home">
 <header class="top">
-  <h1><img src="icon.svg?v=11" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
+  <h1><img src="icon.svg?v=13" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
   <nav class="tabs" role="tablist">
     <button class="tab home" data-tab="home" title="첫 화면(큰 단추 모음)으로 가요" aria-label="첫 화면">🏠</button>
     <button class="tab" data-tab="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 확인해요">👑 확인</button>
@@ -31,17 +31,21 @@
 <main>
   <!-- 첫 화면 -->
   <section id="tab-home" class="pane on">
-    <div class="tiles">
-      <button class="tile main" id="goCam" title="사진을 찍으면 시간·날짜·주소·위치가 사진에 찍혀요(타임마크처럼)"><span class="ti">📷</span><b>위치 카메라</b><small>시간·주소가 찍혀요</small></button>
-      <button class="tile main" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><span class="ti">👑</span><b>천룡인</b><small>제외 단지 확인</small></button>
-      <button class="tile" data-go="list" title="내가 피하는 단지 목록을 보고 고쳐요"><span class="ti">📋</span><b>내 목록</b><small><span id="hcnt">0</span>곳</small></button>
-      <button class="tile" data-go="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요"><span class="ti">🔑</span><b>공동현관 비번</b><small><span id="hccnt">0</span>곳</small></button>
-      <button class="tile" data-go="share" title="동료에게 QR로 앱을 알려 주고, 목록을 주고받아요"><span class="ti">📱</span><b>나누기·QR</b><small>동료와 주고받기</small></button>
-      <button class="tile" data-go="help" title="쓰는 법을 짧게 알려 드려요"><span class="ti">❓</span><b>도움말</b><small>쓰는 법</small></button>
+    <div class="hm-top">
+      <img src="icon.svg?v=13" alt="" class="hm-logo">
+      <div class="hm-name">배다른민족</div>
+      <small>라이더를 위한 도우미 · 배달 앱은 건드리지 않아요</small>
     </div>
-    <p class="note">※ 배달 앱은 건드리지 않아요. 수락·거절은 라이더님이 직접 하세요.</p>
+    <div class="hm-g">
+      <button class="hm-w cam" id="goCam" title="사진을 찍으면 시간·날짜·주소·작은 지도가 사진에 찍혀요(타임마크처럼). 손전등도 돼요"><span class="i">📷</span><span><b>위치 카메라</b><br><small>시간 · 주소 · 지도가 찍혀요</small></span></button>
+      <button class="hm-w crn" data-go="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 바로 확인해요"><img src="chunryong.svg?v=13" alt="" class="i img"><span><b>천룡인</b><br><small>제외 단지 확인 · 붙여넣기</small></span></button>
+      <button data-go="list" title="내가 피하는 단지 목록을 보고 고쳐요"><span class="i">📋</span><b>내 목록</b><small><span id="hcnt">0</span>곳</small></button>
+      <button data-go="code" title="건물 1층 공동현관 비밀번호를 적어 두고 찾아요"><span class="i">🔑</span><b>현관 비번</b><small><span id="hccnt">0</span>곳</small></button>
+      <button id="goHere" title="지금 서 있는 곳(방금 배달한 곳)을 바로 제외 단지로 넣어요"><span class="i">📍</span><b>여기 제외</b><small>방금 배달한 곳</small></button>
+      <button data-go="share" title="동료에게 QR로 앱을 알려 주고, 목록을 주고받아요"><span class="i">📱</span><b>나누기·QR</b><small>동료와 함께</small></button>
+      <button data-go="help" title="쓰는 법을 짧게 알려 드려요"><span class="i">❓</span><b>도움말</b><small>쓰는 법</small></button>
+    </div>
   </section>
-
   <!-- 주소 확인 -->
   <section id="tab-check" class="pane">
     <button id="btnPaste" class="big" title="배달 앱에서 복사한 주소를 붙여 넣고 바로 확인해요">📋 붙여넣기</button>
@@ -220,8 +224,32 @@
   </div>
 </dialog>
 
-<div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<!-- 📷 위치 카메라 (앱 안) -->
+<div id="camView" class="camview" hidden>
+  <video id="camVid" playsinline muted autoplay></video>
+  <div class="camtop">
+    <button id="camClose" title="카메라를 닫고 첫 화면으로 가요">✕ 닫기</button>
+    <span class="grow"></span>
+    <button id="camGpsBtn" title="위치·주소를 지금 다시 찾아요"><span id="camGps">📍 위치 찾는 중…</span> ↻</button>
+  </div>
+  <div class="camstamp">
+    <div class="cs-text">
+      <div class="cs-row"><span id="camTime" class="cs-time">00:00</span><span class="cs-bar"></span><span class="cs-day"><span id="camDate"></span><span id="camWeek"></span></span></div>
+      <div id="camAddr" class="cs-addr">위치 찾는 중…</div>
+    </div>
+    <img id="camMap" class="cs-map" alt="지금 위치 작은 지도" hidden>
+  </div>
+  <div class="cambar">
+    <button id="camLast" class="camlast" title="방금 찍은 사진을 다시 보고 저장·보내기 해요"><img id="camLastImg" alt=""><span>사진</span></button>
+    <button id="camTorch" class="camround" title="손전등을 켜고 꺼요 (어두운 곳에서)" aria-label="손전등">🔦</button>
+    <button id="camShot" class="camshutter" title="사진을 찍어요. 시간·날짜·주소·작은 지도가 함께 찍혀요" aria-label="찍기"></button>
+    <button id="camFlip" class="camround" title="앞·뒤 카메라를 바꿔요" aria-label="카메라 바꾸기">🔄</button>
+    <span class="camround ghost"></span>
+  </div>
+  <div id="camFlash" class="camflash"></div>
+</div>
+
+<div id="toast" class="toast" role="status"></div><script src="qr.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
