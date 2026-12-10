@@ -171,7 +171,7 @@
     if (!q && !(it && it.lat)) return '';
     var nv = NAVS[navPick()];
     return '<a class="mapbtn navbtn" href="#" data-nav="1" data-q="' + esc(q) + '"' + (it && it.id ? ' data-id="' + esc(it.id) + '"' : '') +
-      ' title="' + nv.name + '으로 이 곳 길안내를 바로 시작해요 (설정에서 내비를 바꿀 수 있어요)">🧭 ' + nv.name + ' 길안내</a>' +
+      ' title="' + (nv ? nv.name + '으로 이 곳 길안내를 바로 시작해요' : '네이버지도 · 카카오맵 · 티맵 중 골라서 길안내해요') + '">🧭 ' + (nv ? nv.name + ' ' : '') + '길안내</a>' +
       '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('naver', q, it) + '" title="네이버 지도에서 이 곳을 열어요">🗺 네이버 지도</a>' +
       '<a class="mapbtn" target="_blank" rel="noopener" href="' + mapUrl('kakao', q, it) + '" title="카카오맵에서 이 곳을 열어요">🗺 카카오맵</a>';
   }
@@ -181,7 +181,7 @@
     kakao: { name: '카카오맵', pkg: 'net.daum.android.map', scheme: 'kakaomap' },
     naver: { name: '네이버지도', pkg: 'com.nhn.android.nmap', scheme: 'nmap' }
   };
-  function navPick() { var v = localStorage.getItem('exclDanji.nav'); return NAVS[v] ? v : 'tmap'; }
+  function navPick() { var v = localStorage.getItem('exclDanji.nav'); return NAVS[v] ? v : 'ask'; } // 'ask' = 누를 때마다 고르기
   // 주소 → 위치 (건물·번지까지 정확히 찾았을 때만. 길 이름 정도면 null → 내비 앱에서 검색)
   function geocode(q) {
     var full = q.replace(/^서울(시)?\s/, '서울특별시 ').replace(/^(부산|대구|인천|광주|대전|울산)(시)?\s/, '$1광역시 ');
@@ -206,10 +206,16 @@
     return 'intent://' + path + '#Intent;scheme=' + n.scheme + ';package=' + n.pkg +
       ';S.browser_fallback_url=' + E('https://play.google.com/store/apps/details?id=' + n.pkg) + ';end';
   }
-  function navGo(q, it) {
+  var navWant = null; // 고르기 창에서 고를 때 기억해 둘 주소
+  function navGo(q, it, kind) {
     q = cleanForForm(String(q || '').replace(/https?:\/\/\S+/g, '').replace(/\d{2,3}-\d{3,4}-\d{4}/g, ''));
-    var kind = navPick();
     if (!q && !(it && it.lat)) { toast('길안내할 주소가 없어요.'); return; }
+    kind = kind || navPick();
+    if (!NAVS[kind]) { // 누를 때마다 고르기
+      navWant = { q: q, it: it };
+      $('navTo').textContent = (it && it.name ? it.name + ' · ' : '') + (q || '저장한 위치');
+      $('navDlg').showModal(); return;
+    }
     var go = function (pos) {
       toast('🧭 ' + NAVS[kind].name + (pos ? ' 길안내를 시작해요' : '에서 주소를 찾아요 (목적지를 눌러 주세요)'));
       location.href = navUrl(kind, q, pos, it && it.name);
@@ -222,6 +228,11 @@
     e.preventDefault(); e.stopPropagation();
     navGo(b.dataset.q, b.dataset.id ? items.find(function (x) { return x.id === b.dataset.id; }) : null);
   }, true);
+  $('navDlg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go-nav]'); if (!b) return;
+    $('navDlg').close();
+    if (b.dataset.goNav !== 'x' && navWant) navGo(navWant.q, navWant.it, b.dataset.goNav);
+  });
   // 복사해 둔 주소로 바로 길안내 (첫 화면 · 옆 바로가기)
   function navClipboard() {
     if (navigator.clipboard && navigator.clipboard.readText) {
@@ -362,11 +373,11 @@
   function paintNav() {
     var k = navPick();
     document.querySelectorAll('#navPick .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.nv === k); });
-    $('goNavSub').textContent = NAVS[k].name + ' · 복사한 주소로';
+    $('goNavSub').textContent = (NAVS[k] ? NAVS[k].name : '네이버 · 카카오 · 티맵') + ' · 복사한 주소로';
   }
   $('navPick').addEventListener('click', function (e) {
     var c = e.target.closest('[data-nv]'); if (!c) return;
-    localStorage.setItem('exclDanji.nav', c.dataset.nv); paintNav(); check(); renderList(); toast('🧭 길안내는 ' + NAVS[c.dataset.nv].name + '으로 열어요');
+    localStorage.setItem('exclDanji.nav', c.dataset.nv); paintNav(); check(); renderList(); toast(NAVS[c.dataset.nv] ? '🧭 길안내는 ' + NAVS[c.dataset.nv].name + '으로 바로 열어요' : '🧭 길안내를 누를 때마다 내비를 골라요');
   });
   paintNav();
   $('btnLocate').onclick = locate;
@@ -392,6 +403,7 @@
         var now = new Date(f.lastModified && Math.abs(Date.now() - f.lastModified) < 600000 ? f.lastModified : Date.now());
         stampPhoto(img, now, pl).then(function (shot) {
           URL.revokeObjectURL(url);
+          cloudAdd(shot);
           if (camFor === 'form') {
             formPhoto = shot.thumb; showPhoto();
             if (pl) fillFromPlace(pl);
@@ -562,6 +574,7 @@
   };
   $('camShot').onclick = function () {
     var v = $('camVid'); if (!v.videoWidth) { toast('카메라가 아직 준비 중이에요.'); return; }
+    cloudWarm(); // 구글 드라이브 열쇠가 끝나 가면 지금(단추 누른 순간) 새로 받기
     var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
     var g = c.getContext('2d');
     if (cam.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
@@ -573,6 +586,7 @@
       camFor = 'free';
       return stampPhoto(c, now, pl).then(function (shot) {
         $('camLastImg').src = shot.thumb; $('camLast').classList.add('has');
+        cloudAdd(shot);
         if (autoSave) { // 찍으면 바로 폰에 저장 (다운로드 폴더 → 갤러리에도 보임), 카메라는 그대로
           lastShot = shot; saveShot(shot); toast('💾 폰에 저장했어요 · 왼쪽 아래 사진을 누르면 보내기');
         } else showShot(shot);
@@ -585,7 +599,7 @@
 
   function shotName(s) {
     var d = s.when;
-    return '배다른민족_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
+    return '배다른민족_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + '.jpg';
   }
   function saveShot(s) {
     var a = document.createElement('a'); a.href = s.url; a.download = shotName(s);
@@ -595,6 +609,139 @@
     if (!lastShot) return;
     saveShot(lastShot); toast('사진을 저장했어요. (다운로드 폴더)');
   };
+  // ---------- ☁ 구글 드라이브 저장 (라이더마다 자기 드라이브 '배다른민족 사진' 폴더) ----------
+  // 주인장이 구글 클라우드에서 만든 '웹 클라이언트 ID'를 여기에 넣어요. 비어 있으면 이 기능은 '준비 중'.
+  var GOOGLE_CLIENT_ID = '';
+  var DRIVE_KEY = 'exclDanji.drive', FOLDER_NAME = '배다른민족 사진';
+  var gTok = null, gTokExp = 0, gLoading = null, cloudBusy = false;
+  function cloudOn() { return localStorage.getItem(DRIVE_KEY) === '1'; }
+  // 올릴 사진 대기열 (IndexedDB · 인터넷이 끊겨도 나중에 올림)
+  function qdb() {
+    return new Promise(function (ok, bad) {
+      var r = indexedDB.open('baedareun', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('pending', { keyPath: 'id' }); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { bad(r.error); };
+    });
+  }
+  function qdo(mode, fn) {
+    return qdb().then(function (db) {
+      return new Promise(function (ok, bad) {
+        var tx = db.transaction('pending', mode), req = fn(tx.objectStore('pending'));
+        tx.oncomplete = function () { ok(req && req.result); }; tx.onerror = function () { bad(tx.error); };
+      });
+    });
+  }
+  function qAll() { return qdo('readonly', function (s) { return s.getAll(); }).then(function (l) { return l || []; }); }
+  function qPut(x) { return qdo('readwrite', function (s) { s.put(x); }); }
+  function qDel(id) { return qdo('readwrite', function (s) { s.delete(id); }); }
+  function loadGis() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    if (gLoading) return gLoading;
+    gLoading = new Promise(function (ok, bad) {
+      var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = ok; s.onerror = function () { gLoading = null; bad(new Error('gis')); };
+      document.head.appendChild(s);
+    });
+    return gLoading;
+  }
+  // 구글 로그인 창 (단추를 누른 순간에만 열어요)
+  function getToken(prompt) {
+    return loadGis().then(function () {
+      return new Promise(function (ok, bad) {
+        var c = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: function (r) {
+            if (r.error) { bad(r); return; }
+            gTok = r.access_token; gTokExp = Date.now() + (r.expires_in - 60) * 1000;
+            localStorage.setItem(DRIVE_KEY + '.ok', '1'); ok(gTok);
+          },
+          error_callback: function (e) { bad(e); }
+        });
+        c.requestAccessToken({ prompt: prompt });
+      });
+    });
+  }
+  function tokenOk() { return !!gTok && Date.now() < gTokExp; }
+  function cloudWarm() { // 셔터를 누를 때: 열쇠가 없거나 끝났으면 새로 받기 (한 번 허락했으면 창이 잠깐 떴다 닫혀요)
+    if (!cloudOn() || !GOOGLE_CLIENT_ID || tokenOk()) return;
+    getToken('').then(function () { cloudFlush(); }, function () { paintCloud(); });
+  }
+  function cloudAdd(shot) {
+    if (!cloudOn() || !GOOGLE_CLIENT_ID || !shot || shot.queued) return;
+    shot.queued = true;
+    var pl = shot.place || {};
+    qPut({ id: shot.when.getTime() + '_' + Math.random().toString(36).slice(2, 6), name: shotName(shot), blob: shot.blob,
+      desc: [pl.addr, pl.lat ? pl.lat + ',' + pl.lng : ''].filter(Boolean).join(' · ') })
+      .then(function () { cloudFlush(); }, function () { toast('사진을 올릴 준비를 못 했어요.'); });
+  }
+  function driveFetch(url, opt) {
+    opt = opt || {}; opt.headers = opt.headers || {}; opt.headers.Authorization = 'Bearer ' + gTok;
+    return fetch(url, opt).then(function (r) {
+      if (r.status === 401) { gTok = null; throw new Error('401'); }
+      if (!r.ok) throw new Error('drive ' + r.status);
+      return r.json();
+    });
+  }
+  function folderId() {
+    var saved = localStorage.getItem(DRIVE_KEY + '.folder');
+    var make = function () {
+      return driveFetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }) })
+        .then(function (j) { localStorage.setItem(DRIVE_KEY + '.folder', j.id); return j.id; });
+    };
+    if (!saved) return make();
+    return driveFetch('https://www.googleapis.com/drive/v3/files/' + saved + '?fields=id,trashed')
+      .then(function (j) { return j.trashed ? make() : j.id; }, function (e) { if (e.message === '401') throw e; return make(); });
+  }
+  function upload(item, fid) {
+    var fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify({ name: item.name, parents: [fid], description: item.desc || '' })], { type: 'application/json' }));
+    fd.append('file', item.blob);
+    return driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: fd });
+  }
+  function cloudFlush() { // 대기 중인 사진을 차례로 올림
+    if (cloudBusy || !cloudOn() || !GOOGLE_CLIENT_ID) { paintCloud(); return Promise.resolve(); }
+    return qAll().then(function (list) {
+      paintCloud(list.length);
+      if (!list.length || !tokenOk() || !navigator.onLine) return;
+      cloudBusy = true;
+      var n = 0;
+      return folderId().then(function (fid) {
+        return list.reduce(function (p, it) { return p.then(function () { return upload(it, fid).then(function () { n++; return qDel(it.id); }); }); }, Promise.resolve());
+      }).then(function () { toast('☁ 구글 드라이브에 ' + fmt(n) + '장 올렸어요'); },
+        function () { toast('☁ 드라이브에 못 올렸어요. 연결되면 다시 올려요.'); })
+        .then(function () { cloudBusy = false; return qAll(); }).then(function (l) { paintCloud(l.length); });
+    }).catch(function () { cloudBusy = false; });
+  }
+  function paintCloud(waiting) {
+    var b = $('camCloud');
+    b.hidden = !(cloudOn() && GOOGLE_CLIENT_ID);
+    $('setDrive').checked = cloudOn();
+    var st = !GOOGLE_CLIENT_ID ? '준비 중이에요 (주인장이 구글 연결 열쇠를 넣으면 쓸 수 있어요)'
+      : !cloudOn() ? '꺼져 있어요'
+        : tokenOk() ? '✅ 연결됨 — 찍으면 바로 올라가요'
+          : localStorage.getItem(DRIVE_KEY + '.ok') ? '잠시 끊겼어요 (사진을 찍으면 다시 이어져요)' : '아직 연결 안 됨 — [구글 드라이브 연결]을 누르세요';
+    if (waiting) st += ' · 올릴 사진 ' + fmt(waiting) + '장 대기';
+    $('driveStat').textContent = st;
+    b.textContent = waiting ? '☁ ' + fmt(waiting) + '장 대기' : tokenOk() ? '☁ 연결됨' : '☁ 연결';
+    b.classList.toggle('on', tokenOk() && !waiting);
+  }
+  function cloudConnect() {
+    if (!GOOGLE_CLIENT_ID) { toast('아직 준비 중이에요. 주인장이 구글 연결 열쇠를 넣으면 쓸 수 있어요.'); paintCloud(); return; }
+    localStorage.setItem(DRIVE_KEY, '1');
+    getToken(localStorage.getItem(DRIVE_KEY + '.ok') ? '' : 'consent').then(function () {
+      toast('☁ 구글 드라이브에 연결했어요. 찍으면 \'' + FOLDER_NAME + '\' 폴더에 올라가요'); cloudFlush();
+    }, function () { toast('구글 연결을 못 했어요. 다시 눌러 주세요.'); paintCloud(); });
+  }
+  $('setDrive').onchange = function () {
+    if (this.checked) cloudConnect(); else { localStorage.setItem(DRIVE_KEY, '0'); gTok = null; toast('구글 드라이브 저장을 껐어요'); }
+    paintCloud();
+  };
+  $('btnDrive').onclick = cloudConnect;
+  $('btnDriveOpen').onclick = function () { window.open('https://drive.google.com/drive/search?q=' + encodeURIComponent(FOLDER_NAME), '_blank'); };
+  $('camCloud').onclick = function () { if (tokenOk()) cloudFlush(); else cloudConnect(); };
+  window.addEventListener('online', function () { cloudFlush(); });
+
   // 💾 자동 저장 (카메라 위 단추로 켜고 끔, 처음엔 켬)
   var autoSave = localStorage.getItem('exclDanji.autosave') !== '0';
   function paintAuto() { $('camAuto').textContent = autoSave ? '💾 자동 저장 켬' : '💾 자동 저장 끔'; $('camAuto').classList.toggle('on', autoSave); $('setAuto').checked = autoSave; }
@@ -989,7 +1136,7 @@
   var shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   if (shared) { $('addr').value = shared; history.replaceState(null, '', location.pathname); showTab('check'); }
 
-  renderList(); renderCodes(); check(); renderSide();
+  renderList(); renderCodes(); check(); renderSide(); cloudFlush();
 
   // ---------- 오프라인 ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
