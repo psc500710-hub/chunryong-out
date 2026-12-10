@@ -1045,8 +1045,13 @@
   try { sideSel = JSON.parse(localStorage.getItem(SIDE_KEY)); } catch (e) { sideSel = null; }
   if (!Array.isArray(myApps)) myApps = [];
   myApps = myApps.filter(function (a) { return a && a.id && !APP_PRESETS.some(function (p) { return p.id === a.id; }); });
-  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:nav', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
+  if (!Array.isArray(sideSel)) sideSel = ['f:cam', 'f:nav', 'f:money', 'f:check', 'f:paste', 'f:code', 'f:here', 'f:torch', 'f:home',
     'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'a:net.daum.android.map'];
+  // 2026-12-11 사용자: '수입 장부를 옆 바로가기에 넣어줘' → 이미 쓰던 폰에도 한 번 넣어 줌 (길안내 다음 자리)
+  if (!localStorage.getItem('exclDanji.side.mig1')) {
+    if (sideSel.indexOf('f:money') < 0) { var at = sideSel.indexOf('f:nav'); sideSel.splice(at >= 0 ? at + 1 : Math.min(1, sideSel.length), 0, 'f:money'); }
+    localStorage.setItem('exclDanji.side.mig1', '1'); localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel));
+  }
   function saveSide() { localStorage.setItem(SIDE_KEY, JSON.stringify(sideSel)); localStorage.setItem(APP_KEY, JSON.stringify(myApps)); }
   function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function catalog() {
