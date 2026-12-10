@@ -92,3 +92,16 @@ label.chk input{width:22px;height:22px;margin:0}
 .row.center{justify-content:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1}
+
+body.at-home .tabs{display:none}
+body.at-home .top{padding-bottom:2px}
+.tab.home{flex:0 0 44px;font-size:17px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:128px;padding:14px 8px;border-radius:18px;background:#fff;border-color:#cfcfcf;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.tile .ti{font-size:38px;line-height:1.1}
+.tile b{font-size:19px}
+.tile small{font-size:13px;color:var(--sub)}
+.tile.main{min-height:160px;background:#444;color:#fff;border-color:#444;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.tile.main .ti{font-size:48px}
+.tile.main b{font-size:22px}
+.tile.main small{color:#ddd}
