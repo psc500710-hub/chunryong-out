@@ -516,24 +516,45 @@
   }
 
   // ---------- 📷 앱 안 위치 카메라 (타임마크처럼: 화면에 시간·주소·지도가 보이고, 손전등) ----------
-  var cam = { stream: null, facing: 'environment', torch: false, place: null, placeAt: 0, finding: null, timer: 0 };
-  function camPlace(force) { // 위치·주소 찾기 (1분 안에 찾은 건 다시 씀)
-    if (!force && cam.place && Date.now() - cam.placeAt < 60000) return Promise.resolve(cam.place);
-    if (cam.finding) return cam.finding;
-    $('camGps').textContent = '📍 위치 찾는 중…';
-    cam.finding = getPlace().then(function (pl) {
-      cam.place = pl; cam.placeAt = Date.now(); cam.finding = null; camPaint();
-      miniMap(pl).then(function (m) { if (cam.place === pl) { $('camMap').src = m ? m.toDataURL() : ''; $('camMap').hidden = !m; } });
-      return pl;
-    }, function (err) { cam.finding = null; $('camGps').textContent = '📍 ' + placeError(err).split('.')[0]; return cam.place; });
-    return cam.finding;
+  var cam = { stream: null, facing: 'environment', torch: false, place: null, placeAt: 0, finding: null, timer: 0, watch: null, geoAt: 0, geoKey: '' };
+  // 빠르게: ① 대략 위치(와이파이·기지국, 1~2초) 먼저 → ② GPS가 잡히면 계속 더 정확하게 → 주소는 따로 천천히
+  function geoTimeout(p, ms) { return Promise.race([p, new Promise(function (r, bad) { setTimeout(function () { bad(new Error('timeout')); }, ms); })]); }
+  function camSetPos(p) {
+    var c = p.coords, old = cam.place;
+    var pl = { lat: +c.latitude.toFixed(6), lng: +c.longitude.toFixed(6), acc: c.accuracy, addr: old ? old.addr : '', name: old ? old.name : '' };
+    if (old && old.acc < pl.acc && Date.now() - cam.placeAt < 20000) return; // 더 나쁜 값이면 버림
+    cam.place = pl; cam.placeAt = Date.now();
+    var key = (pl.lat.toFixed(3)) + ',' + (pl.lng.toFixed(3)); // 약 100m 안이면 같은 주소
+    var moved = key !== cam.geoKey;
+    if ((moved || !pl.addr) && Date.now() - cam.geoAt > 3000) {
+      cam.geoAt = Date.now(); cam.geoKey = key;
+      geoTimeout(reverseGeo(pl.lat, pl.lng), 6000).then(function (g) {
+        if (cam.place) { cam.place.addr = g.addr; cam.place.name = g.name; camPaint(); }
+      }, function () { cam.geoAt = 0; camPaint(); });
+      miniMap(pl).then(function (m) { if (cam.place && cam.place.lat === pl.lat) { $('camMap').src = m ? m.toDataURL() : ''; $('camMap').hidden = !m; } });
+    }
+    camPaint();
   }
-  function camPaint() {
+  function camWatch() {
+    if (!navigator.geolocation) { $('camGps').textContent = '📍 이 폰은 위치 찾기가 안 돼요'; return; }
+    camUnwatch();
+    if (!cam.place) $('camGps').textContent = '📍 위치 찾는 중…';
+    navigator.geolocation.getCurrentPosition(camSetPos, function () { }, { enableHighAccuracy: false, timeout: 4000, maximumAge: 300000 }); // 대략 위치 먼저
+    cam.watch = navigator.geolocation.watchPosition(camSetPos, function (err) {
+      if (!cam.place) $('camGps').textContent = '📍 ' + placeError(err).split('.')[0];
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+  }
+  function camUnwatch() { if (cam.watch != null) navigator.geolocation.clearWatch(cam.watch); cam.watch = null; }
+  function camPlace(force) {
+    if (force) { cam.geoAt = 0; cam.geoKey = ''; camWatch(); }
+    if (cam.place) return Promise.resolve(cam.place);
+    return new Promise(function (ok) { var n = 0, iv = setInterval(function () { if (cam.place || ++n > 40) { clearInterval(iv); ok(cam.place); } }, 150); });
+  }  function camPaint() {
     var d = new Date();
     $('camTime').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     $('camDate').textContent = dateText(d); $('camWeek').textContent = weekText(d);
     var pl = cam.place;
-    $('camAddr').textContent = pl ? (pl.addr || '주소를 못 찾았어요 (위치는 찍혀요)') : '위치 찾는 중…';
+    $('camAddr').textContent = pl ? (pl.addr || (cam.geoAt ? '주소 찾는 중… (위치는 찍혀요)' : '주소를 못 찾았어요 (위치는 찍혀요)')) : '위치 찾는 중…';
     if (pl) $('camGps').textContent = '📍 오차 약 ' + fmt(Math.round(pl.acc || 0)) + 'm';
   }
   function camStart() {
@@ -550,14 +571,14 @@
     camFor = 'free';
     $('camView').hidden = false; document.body.classList.add('camopen');
     camPaint(); clearInterval(cam.timer); cam.timer = setInterval(camPaint, 1000);
-    camPlace();
+    camWatch();
     camStart().catch(function () {
       closeCam(); toast('카메라를 열지 못했어요. 폰 카메라로 찍을게요.'); shoot('free');
     });
   }
   function closeCam() {
     if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); });
-    cam.stream = null; clearInterval(cam.timer);
+    cam.stream = null; clearInterval(cam.timer); camUnwatch();
     $('camView').hidden = true; document.body.classList.remove('camopen');
   }
   $('camClose').onclick = closeCam;
@@ -581,7 +602,7 @@
     g.drawImage(v, 0, 0);
     var fl = $('camFlash'); fl.classList.add('on'); setTimeout(function () { fl.classList.remove('on'); }, 150);
     var now = new Date();
-    var wait = cam.place ? Promise.resolve(cam.place) : Promise.race([camPlace(), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]);
+    var wait = cam.place ? Promise.resolve(cam.place) : Promise.race([camPlace(), new Promise(function (r) { setTimeout(function () { r(null); }, 2500); })]);
     wait.then(function (pl) {
       camFor = 'free';
       return stampPhoto(c, now, pl).then(function (shot) {
