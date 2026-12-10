@@ -608,7 +608,9 @@
       return stampPhoto(c, now, pl).then(function (shot) {
         $('camLastImg').src = shot.thumb; $('camLast').classList.add('has');
         cloudAdd(shot);
-        if (autoSave) { // 찍으면 바로 폰에 저장 (다운로드 폴더 → 갤러리에도 보임), 카메라는 그대로
+        if (cloudOn() && GOOGLE_CLIENT_ID) { // 드라이브에 저장하면 폰 다운로드(크롬 창)는 건너뜀
+          lastShot = shot; toast(tokenOk() ? '☁ 드라이브에 올리는 중…' : '☁ 사진을 모아 뒀어요 · 위 [☁ 연결]을 누르면 올라가요');
+        } else if (autoSave) { // 찍으면 바로 폰에 저장 (다운로드 폴더 → 갤러리에도 보임), 카메라는 그대로
           lastShot = shot; saveShot(shot); toast('💾 폰에 저장했어요 · 왼쪽 아래 사진을 누르면 보내기');
         } else showShot(shot);
       });
@@ -736,6 +738,7 @@
   function paintCloud(waiting) {
     var b = $('camCloud');
     b.hidden = !(cloudOn() && GOOGLE_CLIENT_ID);
+    $('camAuto').hidden = !b.hidden; // 드라이브 저장 중엔 폰 저장 단추 숨김
     $('setDrive').checked = cloudOn();
     var st = !GOOGLE_CLIENT_ID ? '준비 중이에요 (주인장이 구글 연결 열쇠를 넣으면 쓸 수 있어요)'
       : !cloudOn() ? '꺼져 있어요'
