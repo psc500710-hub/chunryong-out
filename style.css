@@ -219,3 +219,13 @@ body.pinmode #sdGrid button{outline:2px dashed #ffd23c;outline-offset:-3px}
 #sdGrid button.pinned::after{content:"★";position:absolute;top:2px;right:5px;color:#f5b400;font-size:15px}
 .mini.star{font-size:17px;color:#b88a00;background:#fff}
 .mini.star.on{background:#ffe98a}
+/* 🌦 날씨 */
+.wxbox{padding:16px;min-width:290px}
+.wxbox h2{margin:0 0 8px}
+.wx-now{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+.wx-ic{font-size:44px} .wx-now b{font-size:40px}
+.wx-ok{background:#eaf6ee;border-radius:10px;padding:8px 10px;margin:6px 0}
+.wx-warn{background:#fff2d6;border-radius:10px;padding:8px 10px;margin:6px 0;font-weight:700}
+.wx-hrs{display:flex;gap:4px;overflow-x:auto;margin:8px 0}
+.wx-hrs div{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;background:#f4f4f4;border-radius:10px;padding:6px 2px;font-size:13px}
+.wx-hrs span{font-size:20px} .wx-hrs .rain{color:#1a5fb4;font-weight:700}
