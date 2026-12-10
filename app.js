@@ -1051,6 +1051,7 @@
     { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
     { k: 'money', name: '수입 장부', ic: '💰' }, { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
     { k: 'wx', name: '날씨·비', ic: '🌦' }, { k: 'gas', name: '주변 주유소', ic: '⛽' },
+    { k: 'help', name: '도움말', ic: '❓' },
     { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
   ];
   var APP_PRESETS = [ // 다른 앱 (플레이스토어에서 확인한 패키지 이름, 2026-12-10)
@@ -1123,7 +1124,104 @@
     $('pinDock').hidden = !pins.length;
     document.querySelectorAll('#sdGrid [data-key]').forEach(function (b) { b.classList.toggle('pinned', pins.indexOf(b.dataset.key) >= 0); });
     $('pinN').textContent = fmt(pins.length);
+    renderHome();
   }
+  // ---------- 🏠 첫 화면 = 폰 홈 화면처럼 아이콘 ----------
+  var HOME_KEY = 'exclDanji.home.v1', homeSel;
+  try { homeSel = JSON.parse(localStorage.getItem(HOME_KEY)); } catch (e) { homeSel = null; }
+  if (!Array.isArray(homeSel)) homeSel = ['f:cam', 'f:check', 'f:nav', 'f:money', 'f:wx', 'f:gas', 'f:code', 'f:list',
+    'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'f:here', 'f:share', 'f:help', 'f:set'];
+  var HCOL = { 'f:cam': '#2b4a6f', 'f:check': '#7a2a22', 'f:nav': '#2f6b4f', 'f:money': '#9a6a12', 'f:wx': '#0f6e56', 'f:gas': '#a5521b',
+    'f:code': '#5b4a7a', 'f:list': '#44546a', 'f:here': '#8a3b55', 'f:share': '#2d6f80', 'f:help': '#6b6b66', 'f:set': '#55524c',
+    'f:paste': '#44546a', 'f:torch': '#6b5a1f', 'f:home': '#1d2b45' };
+  function saveHome() { localStorage.setItem(HOME_KEY, JSON.stringify(homeSel)); }
+  function renderHome() {
+    homeSel = homeSel.filter(find);
+    var badge = { 'f:list': items.length, 'f:code': codes.length };
+    $('homeGrid').innerHTML = homeSel.map(function (k) {
+      var c = find(k), col = HCOL[k] || (c.kind === '다른 앱' ? '#ffffff' : '#44546a');
+      return '<button data-key="' + escH(k) + '" title="' + escH(c.name) + (c.kind === '다른 앱' ? ' 앱을 열어요' : '') + '">' +
+        '<span class="hic' + (col === '#ffffff' ? ' light' : '') + '" style="background:' + col + '">' + icon(c) +
+        (badge[k] ? '<em>' + fmt(badge[k]) + '</em>' : '') + '</span><span class="hl">' + escH(c.name) + '</span></button>';
+    }).join('') + '<button data-hedit="1" title="첫 화면에 기능 · 앱을 넣고 빼요 (설정)"><span class="hic light plus">＋</span><span class="hl">넣기·빼기</span></button>';
+    var row = function (c, act) {
+      var i = homeSel.indexOf(c.key);
+      return '<li><span class="sl-ic">' + icon(c) + '</span><span class="sl-nm">' + escH(c.name) + ' <small>' + c.kind + '</small></span>' +
+        (act === 'del' ? (i > 0 ? '<button type="button" class="mini" data-hup="' + escH(c.key) + '" title="한 칸 앞으로 옮겨요">▲</button>' : '') +
+          '<button type="button" class="mini" data-hdel="' + escH(c.key) + '" title="첫 화면에서 빼요">빼기</button>'
+          : '<button type="button" class="mini primary" data-hadd="' + escH(c.key) + '" title="첫 화면 끝에 넣어요">넣기</button>') + '</li>';
+    };
+    $('homeSelList').innerHTML = homeSel.map(function (k) { return row(find(k), 'del'); }).join('') || '<li class="note">비어 있어요. 아래에서 넣어 주세요.</li>';
+    $('homeSelN').textContent = fmt(homeSel.length);
+    $('homeAllList').innerHTML = catalog().filter(function (c) { return homeSel.indexOf(c.key) < 0 && c.key !== 'f:home'; }).map(function (c) { return row(c, 'add'); }).join('') || '<li class="note">모두 넣었어요.</li>';
+  }
+  // 꾹 눌러 끌기: 오른쪽 ◀ 가장자리에 놓으면 옆 바로가기에 넣기 · 다른 아이콘 위에 놓으면 자리 바꾸기
+  var drag = null, dragJust = false;
+  $('homeGrid').addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('button[data-key]'); if (!b) return;
+    var sx = e.clientX, sy = e.clientY;
+    drag = { b: b, key: b.dataset.key, on: false, sx: sx, sy: sy, id: e.pointerId };
+    drag.t = setTimeout(function () {
+      if (!drag) return;
+      drag.on = true; if (navigator.vibrate) navigator.vibrate(30);
+      var g = b.querySelector('.hic').cloneNode(true); g.className += ' hghost'; document.body.appendChild(g); drag.g = g;
+      document.body.classList.add('hdragging'); b.classList.add('hsrc');
+      moveGhost(sx, sy);
+    }, 380);
+  });
+  function moveGhost(x, y) {
+    if (!drag || !drag.g) return;
+    drag.g.style.left = (x - 30) + 'px'; drag.g.style.top = (y - 30) + 'px';
+    var hot = x > window.innerWidth - 70;
+    document.body.classList.toggle('hdrop-side', hot);
+    document.querySelectorAll('#homeGrid .hover').forEach(function (n) { n.classList.remove('hover'); });
+    if (!hot) { drag.g.style.visibility = 'hidden'; var el = document.elementFromPoint(x, y); drag.g.style.visibility = '';
+      var over = el && el.closest('#homeGrid button[data-key]'); if (over && over !== drag.b) over.classList.add('hover'); }
+  }
+  window.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    if (!drag.on) { if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 12) { clearTimeout(drag.t); drag = null; } return; }
+    e.preventDefault(); moveGhost(e.clientX, e.clientY);
+  }, { passive: false });
+  function endDrag(e, cancel) {
+    if (!drag) return;
+    clearTimeout(drag.t);
+    if (drag.on) {
+      dragJust = true; setTimeout(function () { dragJust = false; }, 300);
+      var k = drag.key, c = find(k);
+      if (!cancel && e.clientX > window.innerWidth - 70) {
+        if (sideSel.indexOf(k) < 0) { sideSel.push(k); saveSide(); renderSide(); toast('◀ ' + c.name + ' 을(를) 옆 바로가기에 넣었어요'); }
+        else toast(c.name + ' 은(는) 이미 옆 바로가기에 있어요');
+      } else if (!cancel) {
+        drag.g.style.visibility = 'hidden'; var el = document.elementFromPoint(e.clientX, e.clientY);
+        var over = el && el.closest('#homeGrid button[data-key]');
+        if (over && over.dataset.key !== k) {
+          homeSel.splice(homeSel.indexOf(k), 1); homeSel.splice(homeSel.indexOf(over.dataset.key), 0, k);
+          saveHome(); renderHome(); toast('자리를 옮겼어요');
+        }
+      }
+      if (drag.g) drag.g.remove();
+      document.body.classList.remove('hdragging', 'hdrop-side');
+      document.querySelectorAll('#homeGrid .hsrc,#homeGrid .hover').forEach(function (n) { n.classList.remove('hsrc', 'hover'); });
+    }
+    drag = null;
+  }
+  window.addEventListener('pointerup', function (e) { endDrag(e); });
+  window.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+  $('homeGrid').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('homeGrid').addEventListener('click', function (e) {
+    if (dragJust) { e.preventDefault(); return; }
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.hedit) { showTab('set'); setTimeout(function () { $('homeSelList').scrollIntoView({ block: 'center' }); }, 50); return; }
+    if (b.dataset.key) runKey(b.dataset.key);
+  });
+  $('tab-set').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hadd],[data-hdel],[data-hup]'); if (!b) return;
+    if (b.dataset.hadd) { homeSel.push(b.dataset.hadd); toast('첫 화면에 넣었어요'); }
+    if (b.dataset.hdel) homeSel.splice(homeSel.indexOf(b.dataset.hdel), 1);
+    if (b.dataset.hup) { var i = homeSel.indexOf(b.dataset.hup); homeSel.splice(i - 1, 0, homeSel.splice(i, 1)[0]); }
+    saveHome(); renderHome();
+  });
   var PIN_KEY = 'exclDanji.pin.v1', pins;
   try { pins = JSON.parse(localStorage.getItem(PIN_KEY)) || []; } catch (e) { pins = []; }
   function togglePin(k) {
