@@ -202,7 +202,6 @@
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { showTab(b.dataset.go); }; });
-  $('goCam').onclick = function () { shoot('free'); };
   document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showTab(t.dataset.tab); }; });
 
   // ---------- 목록 ----------
@@ -299,6 +298,7 @@
   function addHere() { openForm(null, {}); locate(); }
   $('btnHere').onclick = addHere;
   $('btnHere2').onclick = addHere;
+  $('goHere').onclick = addHere;
   $('btnLocate').onclick = locate;
 
   // ---------- 📷 현장 사진 (타임마크처럼 시간·주소·위치 도장) ----------
@@ -322,55 +322,101 @@
         var now = new Date(f.lastModified && Math.abs(Date.now() - f.lastModified) < 600000 ? f.lastModified : Date.now());
         stampPhoto(img, now, pl).then(function (shot) {
           URL.revokeObjectURL(url);
-          lastShot = shot;
           if (camFor === 'form') {
             formPhoto = shot.thumb; showPhoto();
             if (pl) fillFromPlace(pl);
           }
-          $('shotImg').src = shot.url;
-          $('btnShotAdd').style.display = camFor === 'form' ? 'none' : '';
-          $('shotDlg').showModal();
+          showShot(shot);
         });
       });
     };
     img.onerror = function () { toast('사진을 열지 못했어요.'); };
     img.src = url;
   };
+  // 날짜 글자: 2026년 12월 10일 / 목요일
+  function dateText(d) { return d.getFullYear() + '년' + (d.getMonth() + 1) + '월' + d.getDate() + '일'; }
+  function weekText(d) { return WEEK[d.getDay()] + '요일'; }
+  // 작은 지도 (OpenStreetMap 지도 조각 4장 → 256×256, 가운데 빨간 점). 못 받으면 null
+  var mapCache = {};
+  function miniMap(pl) {
+    if (!pl) return Promise.resolve(null);
+    var key = pl.lat.toFixed(4) + ',' + pl.lng.toFixed(4);
+    if (mapCache[key]) return mapCache[key];
+    var z = 17, n = Math.pow(2, z), lr = pl.lat * Math.PI / 180;
+    var px = (pl.lng + 180) / 360 * n * 256, py = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n * 256;
+    var x0 = px - 128, y0 = py - 128, jobs = [];
+    var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d');
+    g.fillStyle = '#e8e4da'; g.fillRect(0, 0, 256, 256);
+    for (var tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + 255) / 256); tx++) {
+      for (var ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + 255) / 256); ty++) {
+        jobs.push(new Promise(function (ok, bad) {
+          var im = new Image(), X = tx, Y = ty; im.crossOrigin = 'anonymous';
+          im.onload = function () { g.drawImage(im, X * 256 - x0, Y * 256 - y0); ok(); };
+          im.onerror = bad;
+          im.src = 'https://tile.openstreetmap.org/' + z + '/' + X + '/' + Y + '.png';
+        }));
+      }
+    }
+    var p = Promise.race([Promise.all(jobs), new Promise(function (r, bad) { setTimeout(bad, 8000); })]).then(function () {
+      g.fillStyle = 'rgba(30,110,230,.18)'; g.beginPath(); g.arc(128, 128, 34, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 13, 0, 7); g.fill();
+      g.fillStyle = '#1e6ee6'; g.beginPath(); g.arc(128, 128, 9, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(150, 241, 106, 15);
+      g.fillStyle = '#333'; g.font = '11px sans-serif'; g.textBaseline = 'top'; g.fillText('© OpenStreetMap', 156, 243);
+      return c;
+    }).catch(function () { delete mapCache[key]; return null; });
+    mapCache[key] = p; return p;
+  }
   function stampPhoto(img, now, pl) {
-    var W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 1600 / Math.max(W, H));
+    return miniMap(pl).then(function (map) { return stampWith(img, now, pl, map); });
+  }
+  function stampWith(img, now, pl, map) {
+    var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, k = Math.min(1, 1600 / Math.max(W, H));
     var w = Math.round(W * k), h = Math.round(H * k);
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
-    var u = Math.max(w, h) / 1000; // 글자 크기 단위
-    var lines = [];
+    var u = Math.min(w, h) / 1000 * 1.3; // 글자 크기 단위 (짧은 변 기준)
+    var big = Math.round(92 * u), mid = Math.round(30 * u), small = Math.round(30 * u), tiny = Math.round(20 * u), padd = Math.round(22 * u);
+    var mapS = map ? Math.round(200 * u) : 0;
     var time = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
-    var date = now.getFullYear() + '.' + pad2(now.getMonth() + 1) + '.' + pad2(now.getDate()) + ' (' + WEEK[now.getDay()] + ')';
-    if (pl && pl.addr) lines.push('📍 ' + pl.addr);
-    if (pl) lines.push('위도 ' + pl.lat.toFixed(5) + ' · 경도 ' + pl.lng.toFixed(5) + (pl.acc ? ' · ±' + fmt(Math.round(pl.acc)) + 'm' : ''));
-    else lines.push('📍 위치를 못 찾았어요');
+    var lines = [];
     var nm = camFor === 'form' ? $('fName').value.trim() : '';
-    if (nm) lines.unshift('🔴 ' + nm);
-    var big = Math.round(64 * u), small = Math.round(27 * u), padd = Math.round(18 * u);
+    if (nm) lines.push('🔴 ' + nm);
+    lines.push(pl && pl.addr ? pl.addr : pl ? '주소를 못 찾았어요' : '위치를 못 찾았어요');
     g.font = '700 ' + small + 'px sans-serif';
-    var maxW = w - padd * 4, wrapped = [];
+    var maxW = w - padd * 3 - (mapS ? mapS + padd : 0), wrapped = [];
     lines.forEach(function (t) { // 긴 줄은 접기
       var cur = '';
       Array.from(t).forEach(function (ch) { if (g.measureText(cur + ch).width > maxW) { wrapped.push(cur); cur = ch; } else cur += ch; });
       if (cur) wrapped.push(cur);
     });
-    var boxH = padd * 2 + big + Math.round(8 * u) + wrapped.length * Math.round(small * 1.35) + small;
-    var y0 = h - boxH - padd;
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.fillRect(padd, y0, w - padd * 2, boxH);
-    g.fillStyle = '#e0b23a'; g.fillRect(padd, y0, Math.round(6 * u), boxH);
+    var gap = Math.round(12 * u);
+    var boxH = padd * 2 + big + gap + wrapped.length * Math.round(small * 1.35) + Math.round(tiny * 1.4);
+    boxH = Math.max(boxH, mapS + padd * 2);
+    var y0 = h - boxH;
+    g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, y0, w, boxH);
     g.fillStyle = '#fff'; g.textBaseline = 'top';
-    g.font = '800 ' + big + 'px sans-serif'; g.fillText(time, padd * 2, y0 + padd);
-    var tw = g.measureText(time).width;
-    g.font = '600 ' + Math.round(30 * u) + 'px sans-serif'; g.fillText(date, padd * 2 + tw + Math.round(16 * u), y0 + padd + big - Math.round(34 * u));
+    var x = padd * 1.5;
+    g.font = '800 ' + big + 'px sans-serif'; g.fillText(time, x, y0 + padd);
+    var tw = g.measureText(time).width, bx = x + tw + Math.round(16 * u);
+    g.fillStyle = '#f2c230'; g.fillRect(bx, y0 + padd + Math.round(10 * u), Math.max(3, Math.round(5 * u)), big - Math.round(16 * u));
+    var room = w - padd - (mapS ? mapS + padd * 2 : padd) - (bx + Math.round(18 * u));
+    g.font = '600 ' + mid + 'px sans-serif';
+    while (mid > 10 && g.measureText(dateText(now)).width > room) { mid--; g.font = '600 ' + mid + 'px sans-serif'; }
+    g.fillStyle = '#fff';
+    g.fillText(dateText(now), bx + Math.round(18 * u), y0 + padd + Math.round(8 * u));
+    g.fillText(weekText(now), bx + Math.round(18 * u), y0 + padd + Math.round(8 * u) + Math.round(mid * 1.4));
     g.font = '700 ' + small + 'px sans-serif';
-    var y = y0 + padd + big + Math.round(8 * u);
-    wrapped.forEach(function (t) { g.fillText(t, padd * 2, y); y += Math.round(small * 1.35); });
-    g.globalAlpha = 0.8; g.font = '600 ' + Math.round(15 * u) + 'px sans-serif'; g.fillText('배다른민족', padd * 2, y); g.globalAlpha = 1;
+    var y = y0 + padd + big + gap;
+    wrapped.forEach(function (t) { g.fillText(t, x, y); y += Math.round(small * 1.35); });
+    g.globalAlpha = 0.75; g.font = '500 ' + tiny + 'px sans-serif';
+    g.fillText((pl ? pl.lat.toFixed(5) + ', ' + pl.lng.toFixed(5) + (pl.acc ? ' ±' + fmt(Math.round(pl.acc)) + 'm · ' : ' · ') : '') + '배다른민족', x, y);
+    g.globalAlpha = 1;
+    if (map) {
+      var mx = w - padd - mapS, my = y0 + Math.round((boxH - mapS) / 2), bw = Math.max(2, Math.round(3 * u));
+      g.fillStyle = '#fff'; g.fillRect(mx - bw, my - bw, mapS + bw * 2, mapS + bw * 2);
+      g.drawImage(map, mx, my, mapS, mapS);
+    }
     // 작은 사진 (단지에 붙여 저장)
     var t = document.createElement('canvas'), tk = 360 / Math.max(w, h);
     t.width = Math.round(w * tk); t.height = Math.round(h * tk);
@@ -380,6 +426,91 @@
       c.toBlob(function (b) { ok({ blob: b, url: URL.createObjectURL(b), thumb: thumb, place: pl, when: now }); }, 'image/jpeg', 0.88);
     });
   }
+  function showShot(shot) {
+    lastShot = shot;
+    $('shotImg').src = shot.url;
+    $('btnShotAdd').style.display = camFor === 'form' ? 'none' : '';
+    $('shotDlg').showModal();
+  }
+
+  // ---------- 📷 앱 안 위치 카메라 (타임마크처럼: 화면에 시간·주소·지도가 보이고, 손전등) ----------
+  var cam = { stream: null, facing: 'environment', torch: false, place: null, placeAt: 0, finding: null, timer: 0 };
+  function camPlace(force) { // 위치·주소 찾기 (1분 안에 찾은 건 다시 씀)
+    if (!force && cam.place && Date.now() - cam.placeAt < 60000) return Promise.resolve(cam.place);
+    if (cam.finding) return cam.finding;
+    $('camGps').textContent = '📍 위치 찾는 중…';
+    cam.finding = getPlace().then(function (pl) {
+      cam.place = pl; cam.placeAt = Date.now(); cam.finding = null; camPaint();
+      miniMap(pl).then(function (m) { if (cam.place === pl) { $('camMap').src = m ? m.toDataURL() : ''; $('camMap').hidden = !m; } });
+      return pl;
+    }, function (err) { cam.finding = null; $('camGps').textContent = '📍 ' + placeError(err).split('.')[0]; return cam.place; });
+    return cam.finding;
+  }
+  function camPaint() {
+    var d = new Date();
+    $('camTime').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    $('camDate').textContent = dateText(d); $('camWeek').textContent = weekText(d);
+    var pl = cam.place;
+    $('camAddr').textContent = pl ? (pl.addr || '주소를 못 찾았어요 (위치는 찍혀요)') : '위치 찾는 중…';
+    if (pl) $('camGps').textContent = '📍 오차 약 ' + fmt(Math.round(pl.acc || 0)) + 'm';
+  }
+  function camStart() {
+    if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); });
+    cam.torch = false; $('camTorch').classList.remove('on');
+    return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: cam.facing }, width: { ideal: 1920 }, height: { ideal: 1920 } } })
+      .then(function (s) {
+        cam.stream = s; var v = $('camVid'); v.srcObject = s; v.classList.toggle('mirror', cam.facing === 'user');
+        return v.play().catch(function () {});
+      });
+  }
+  function openCam() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { shoot('free'); return; }
+    camFor = 'free';
+    $('camView').hidden = false; document.body.classList.add('camopen');
+    camPaint(); clearInterval(cam.timer); cam.timer = setInterval(camPaint, 1000);
+    camPlace();
+    camStart().catch(function () {
+      closeCam(); toast('카메라를 열지 못했어요. 폰 카메라로 찍을게요.'); shoot('free');
+    });
+  }
+  function closeCam() {
+    if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); });
+    cam.stream = null; clearInterval(cam.timer);
+    $('camView').hidden = true; document.body.classList.remove('camopen');
+  }
+  $('camClose').onclick = closeCam;
+  $('camFlip').onclick = function () { cam.facing = cam.facing === 'user' ? 'environment' : 'user'; camStart().catch(function () { toast('카메라를 바꾸지 못했어요.'); }); };
+  $('camGpsBtn').onclick = function () { camPlace(true); };
+  $('camTorch').onclick = function () {
+    var tr = cam.stream && cam.stream.getVideoTracks()[0];
+    var caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+    if (!caps.torch) { toast('이 카메라는 앱 안 손전등이 안 돼요. (뒤 카메라에서 눌러 보세요)'); return; }
+    cam.torch = !cam.torch;
+    tr.applyConstraints({ advanced: [{ torch: cam.torch }] }).then(function () {
+      $('camTorch').classList.toggle('on', cam.torch); toast(cam.torch ? '🔦 손전등 켰어요' : '손전등 껐어요');
+    }, function () { cam.torch = false; toast('손전등을 켜지 못했어요.'); });
+  };
+  $('camShot').onclick = function () {
+    var v = $('camVid'); if (!v.videoWidth) { toast('카메라가 아직 준비 중이에요.'); return; }
+    var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    var g = c.getContext('2d');
+    if (cam.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+    g.drawImage(v, 0, 0);
+    var fl = $('camFlash'); fl.classList.add('on'); setTimeout(function () { fl.classList.remove('on'); }, 150);
+    var now = new Date();
+    var wait = cam.place ? Promise.resolve(cam.place) : Promise.race([camPlace(), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]);
+    wait.then(function (pl) {
+      camFor = 'free';
+      return stampPhoto(c, now, pl).then(function (shot) {
+        $('camLastImg').src = shot.thumb; $('camLast').classList.add('has');
+        showShot(shot);
+      });
+    });
+  };
+  $('camLast').onclick = function () { if (lastShot) showShot(lastShot); else toast('아직 찍은 사진이 없어요.'); };
+  $('btnCam').onclick = openCam;
+  $('goCam').onclick = openCam;
+
   function shotName(s) {
     var d = s.when;
     return '배다른민족_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.jpg';
