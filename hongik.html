@@ -66,10 +66,10 @@ html,body{height:100%;background:#cfe4fa;font-family:-apple-system,"Apple SD Got
  </div>
  <div class="motto"><div>널리 인간<small>을</small></div><div>이롭게 한다</div></div>
  <button class="go" id="go">들어가기</button>
- <div class="choose" id="choose"><button id="cNew" title="우리가 만드는 라이더 앱 (시안)">🛵 홍익 — 라이더</button><button id="cShop" title="우리가 만드는 가게 사장님 앱 (시안)">🏪 홍익 — 사장님</button><button id="cCust" title="우리가 만드는 손님 주문 앱 (시안)">🍽️ 홍익 — 손님</button><button id="cStudy" class="s" title="배민 라이더 앱 화면을 그대로 따라 만든 공부용">📚 배민 화면 공부</button></div>
+ <div class="choose" id="choose"><button id="cNew" title="우리가 만드는 라이더 앱 (시안)">🛵 홍익 — 라이더</button><button id="cShop" title="우리가 만드는 가게 사장님 앱 (시안)">🏪 홍익 — 사장님</button><button id="cCust" title="우리가 만드는 손님 주문 앱 (시안)">🍽️ 홍익 — 손님</button><button id="cTrio" class="s" style="color:#0F6E56;border-color:#0F6E56" title="손님 · 사장님 · 라이더 화면을 한꺼번에 열어 주문이 이어지는 걸 봐요">🔗 셋 나란히 (연결 보기)</button><button id="cStudy" class="s" title="배민 라이더 앱 화면을 그대로 따라 만든 공부용">📚 배민 화면 공부</button></div>
  <div class="lock" id="lock"><p>🔒 주인장 전용이에요. 비밀번호나 주인장 전화번호를 넣어 주세요. (이 폰에 한 번만)</p><input id="pw" type="password" inputmode="numeric" autocomplete="current-password"><button id="ok">열기</button><div class="err" id="err"></div></div>
 </div>
-<script src="hongik.enc.js?v=8"></script>
+<script src="hongik.enc.js?v=9"></script>
 <script>
 (function(){
 var KEY="hongik.pw";
@@ -98,11 +98,25 @@ function run(all){
   if(p.length<2){launch(all);return}
   document.getElementById("go").style.display="none";document.getElementById("lock").style.display="none";
   var c=document.getElementById("choose");c.style.display="block";
-  var m=document.querySelector(".motto");m.style.visibility="hidden";m.style.height="180px";
+  var m=document.querySelector(".motto");m.style.visibility="hidden";m.style.height="230px";
   document.getElementById("cNew").onclick=function(){launch(p[0].trim())};
   var st=p[p.length-1];document.getElementById("cStudy").onclick=function(){launch(st.trim())};
   var cs=document.getElementById("cShop");if(p.length>2)cs.onclick=function(){launch(p[1].trim())};else cs.style.display="none";
   var cc=document.getElementById("cCust");if(p.length>3)cc.onclick=function(){launch(p[2].trim())};else cc.style.display="none";
+  var ct=document.getElementById("cTrio");if(p.length>3)ct.onclick=function(){trio(p)};else ct.style.display="none";
+}
+// 셋 나란히: 같은 주소 안의 틀 세 개라 공용 주문판(localStorage)을 함께 써요
+function trio(p){
+  var N=[["🍽️ 손님",2],["🏪 사장님",1],["🛵 라이더",0]];
+  document.head.insertAdjacentHTML("beforeend",'<style>body{margin:0;background:#cfdde9!important;font-family:"Malgun Gothic",sans-serif}#trio{position:fixed;inset:0;display:flex;flex-direction:column}#trio .tb{flex:none;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#042C53;color:#fff;font-size:13px}#trio .tb b{flex:1}#trio .tb button{border:0;border-radius:14px;padding:6px 12px;background:#1D9E75;color:#fff;font-size:13px;font-weight:700;cursor:pointer}#trio .tb button.off{background:#33506e}#trio .fr{flex:1;display:flex;gap:8px;padding:8px;min-height:0}#trio iframe{flex:1;border:0;border-radius:12px;background:#fff;min-width:0}@media(max-width:899px){#trio iframe{display:none}#trio iframe.on{display:block}}@media(min-width:900px){#trio .pick{display:none}}</style>');
+  document.body.innerHTML='<div id="trio"><div class="tb"><b>🔗 셋 나란히 — 손님이 홍익치킨에 주문하면 사장님 · 라이더 화면으로 이어져요</b>'+N.map(function(x,i){return '<button class="pick'+(i?' off':'')+'" data-i="'+i+'" title="'+x[0]+' 화면 보기">'+x[0]+'</button>'}).join("")+'<button id="tx" class="off" title="처음 화면으로 돌아가요">↩ 나가기</button></div><div class="fr" id="fr"></div></div>';
+  var fr=document.getElementById("fr");
+  N.forEach(function(x,i){var f=document.createElement("iframe");f.title=x[0];if(!i)f.className="on";
+    f.srcdoc=p[x[1]].trim().replace("<script>","<script>history.pushState=function(){};");fr.appendChild(f)});
+  document.querySelector("#trio .tb").onclick=function(e){var b=e.target.closest("button");if(!b)return;
+    if(b.id==="tx"){location.reload();return}
+    var i=+b.dataset.i;[].forEach.call(fr.children,function(f,k){f.classList.toggle("on",k===i)});
+    [].forEach.call(document.querySelectorAll("#trio .pick"),function(x,k){x.classList.toggle("off",k!==i)})};
 }
 async function tryOpen(pw,silent){
   try{var h=await open(pw);localStorage.setItem(KEY,pw);
