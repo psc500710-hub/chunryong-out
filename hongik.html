@@ -63,15 +63,21 @@ html,body{height:100%;background:#cfe4fa;font-family:-apple-system,"Apple SD Got
  </div>
  <div class="motto"><div>널리 인간<small>을</small></div><div>이롭게 한다</div></div>
  <button class="go" id="go">들어가기</button>
- <div class="lock" id="lock"><p>🔒 주인장 전용이에요. 비밀번호를 넣어 주세요. (이 폰에 한 번만)</p><input id="pw" type="password" autocomplete="current-password"><button id="ok">열기</button><div class="err" id="err"></div></div>
+ <div class="lock" id="lock"><p>🔒 주인장 전용이에요. 비밀번호나 주인장 전화번호를 넣어 주세요. (이 폰에 한 번만)</p><input id="pw" type="password" inputmode="numeric" autocomplete="current-password"><button id="ok">열기</button><div class="err" id="err"></div></div>
 </div>
-<script src="hongik.enc.js?v=1"></script>
+<script src="hongik.enc.js?v=2"></script>
 <script>
 (function(){
 var KEY="hongik.pw";
 function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function open(pw){
-  var E=window.HONGIK_ENC, enc=new TextEncoder();
+  pw=String(pw).replace(/[\s-]/g,"");
+  var L=[].concat(window.HONGIK_ENC);
+  for(var i=0;i<L.length;i++){ try{ return await open1(pw,L[i]); }catch(e){} }
+  throw new Error("bad");
+}
+async function open1(pw,E){
+  var enc=new TextEncoder();
   var base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
   var key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(E.s),iterations:E.n,hash:"SHA-256"},base,{name:"AES-CBC",length:256},false,["decrypt"]);
   var out=await crypto.subtle.decrypt({name:"AES-CBC",iv:b64(E.i)},key,b64(E.d));
