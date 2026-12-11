@@ -23,6 +23,9 @@ html,body{height:100%;background:#cfe4fa;font-family:-apple-system,"Apple SD Got
 .lock input{width:100%;height:46px;border:1px solid #bcd;border-radius:8px;padding:0 12px;font-size:16px}
 .lock button{width:100%;height:46px;margin-top:8px;border:0;border-radius:8px;background:#1658a8;color:#fff;font-size:15px;font-weight:700}
 .lock .err{color:#d33;font-size:12px;margin-top:6px;min-height:16px}
+.choose{position:absolute;left:8%;right:8%;bottom:3vh;display:none}
+.choose button{display:block;width:100%;height:54px;margin-top:8px;border:0;border-radius:14px;background:#0F6E56;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.choose button.s{background:#fff;color:#1658a8;border:1.5px solid #1658a8;font-size:15px}
 @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .fl{animation:fl 4s ease-in-out infinite}
 </style>
@@ -63,9 +66,10 @@ html,body{height:100%;background:#cfe4fa;font-family:-apple-system,"Apple SD Got
  </div>
  <div class="motto"><div>널리 인간<small>을</small></div><div>이롭게 한다</div></div>
  <button class="go" id="go">들어가기</button>
+ <div class="choose" id="choose"><button id="cNew" title="우리가 만드는 하늘 청록 라이더 앱 (시안)">🌏 홍익 — 우리 앱</button><button id="cStudy" class="s" title="배민 라이더 앱 화면을 그대로 따라 만든 공부용">📚 배민 화면 공부</button></div>
  <div class="lock" id="lock"><p>🔒 주인장 전용이에요. 비밀번호나 주인장 전화번호를 넣어 주세요. (이 폰에 한 번만)</p><input id="pw" type="password" inputmode="numeric" autocomplete="current-password"><button id="ok">열기</button><div class="err" id="err"></div></div>
 </div>
-<script src="hongik.enc.js?v=2"></script>
+<script src="hongik.enc.js?v=3"></script>
 <script>
 (function(){
 var KEY="hongik.pw";
@@ -85,9 +89,18 @@ async function open1(pw,E){
   if(html.indexOf("<!DOCTYPE")!==0) throw new Error("bad");
   return html;
 }
-function run(html){
-  html=html.replace("<script>","<script>window.HONGIK_EXIT='./';");
+function launch(html){
+  html=html.replace("<script>","<script>window.HONGIK_EXIT='hongik.html';");
   document.open();document.write(html);document.close();
+}
+function run(all){
+  var p=all.split("<!--HONGIK-SPLIT-->");
+  if(p.length<2){launch(all);return}
+  document.getElementById("go").style.display="none";document.getElementById("lock").style.display="none";
+  var c=document.getElementById("choose");c.style.display="block";
+  var m=document.querySelector(".motto");m.style.visibility="hidden";m.style.height="120px";
+  document.getElementById("cNew").onclick=function(){launch(p[0].trim())};
+  document.getElementById("cStudy").onclick=function(){launch(p[1].trim())};
 }
 async function tryOpen(pw,silent){
   try{var h=await open(pw);localStorage.setItem(KEY,pw);
