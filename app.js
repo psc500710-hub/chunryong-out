@@ -1054,6 +1054,9 @@
     { k: 'help', name: '도움말', ic: '❓' },
     { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
   ];
+  // 🔒 홍익인간 (주인장 전용) — 이 폰에서 비밀번호를 한 번 맞힌 뒤에만 아이콘이 생겨요. 내용은 hongik.enc.js 에 잠겨 있어요.
+  var HONGIK = localStorage.getItem('exclDanji.hongik') === '1';
+  if (HONGIK) FEATS.push({ k: 'hongik', name: '홍익인간', img: 'hongik.svg?v=1' });
   var APP_PRESETS = [ // 다른 앱 (플레이스토어에서 확인한 패키지 이름, 2026-12-10)
     { id: 'com.woowahan.bros', name: '배민커넥트', ic: '🛵' },
     { id: 'com.coupang.mobile.eats.courier', name: '쿠팡이츠', ic: '🚚' },
@@ -1133,7 +1136,7 @@
     'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'f:here', 'f:share', 'f:help', 'f:set'];
   var HCOL = { 'f:cam': '#2b4a6f', 'f:check': '#7a2a22', 'f:nav': '#2f6b4f', 'f:money': '#9a6a12', 'f:wx': '#0f6e56', 'f:gas': '#a5521b',
     'f:code': '#5b4a7a', 'f:list': '#44546a', 'f:here': '#8a3b55', 'f:share': '#2d6f80', 'f:help': '#6b6b66', 'f:set': '#55524c',
-    'f:paste': '#44546a', 'f:torch': '#6b5a1f', 'f:home': '#1d2b45' };
+    'f:paste': '#44546a', 'f:torch': '#6b5a1f', 'f:home': '#1d2b45', 'f:hongik': '#cfe4fa' };
   function saveHome() { localStorage.setItem(HOME_KEY, JSON.stringify(homeSel)); }
   function renderHome() {
     homeSel = homeSel.filter(find);
@@ -1263,7 +1266,21 @@
     else if (k === 'here') addHere();
     else if (k === 'wx') weatherNow();
     else if (k === 'gas') gasNear();
+    else if (k === 'hongik') location.href = 'hongik.html';
     else showTab(k);
+  }
+  // 첫 화면 '배다른민족' 이름을 빨리 5번 누르면 → 홍익인간 잠금 화면 (주인장 입구)
+  (function () {
+    var nm = document.querySelector('.hm-name'), taps = [];
+    if (!nm) return;
+    nm.addEventListener('click', function () {
+      var now = Date.now(); taps = taps.filter(function (t) { return now - t < 2000; }); taps.push(now);
+      if (taps.length >= 5) { taps = []; location.href = 'hongik.html'; }
+    });
+  })();
+  if (HONGIK && !localStorage.getItem('exclDanji.hongik.home')) { // 처음 열린 폰: 첫 화면 맨 앞에 한 번 넣어 줌
+    localStorage.setItem('exclDanji.hongik.home', '1');
+    if (homeSel.indexOf('f:hongik') < 0) { homeSel.unshift('f:hongik'); saveHome(); renderHome(); }
   }
   // ---------- 🌦 날씨·비 (Open-Meteo · 위치는 약 1km 단위로만 보냄) ----------
   function quickPos() {
