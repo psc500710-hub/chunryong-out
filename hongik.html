@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>홍익인간</title>
+<link rel="icon" href="hongik.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#cfe4fa;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow:hidden}
+.door{position:relative;max-width:430px;height:100%;margin:0 auto;background:linear-gradient(#d4e7fb,#c9e0f8);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.ttl{margin-top:9vh;font-size:clamp(58px,17vw,84px);font-weight:900;letter-spacing:-3px;background:linear-gradient(100deg,#17a2b4 0%,#22b8c8 35%,#6ff0f0 47%,#1fb3c4 58%,#0d8ba6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.han{margin-top:10px;color:#1f4f96;font-weight:800;font-size:14px;letter-spacing:6px}
+.scene{position:relative;width:100%;flex:1;min-height:0}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.motto{width:100%;padding:0 9% 9vh;color:#1658a8;font-weight:900;font-size:clamp(34px,10vw,48px);line-height:1.2;letter-spacing:-1px}
+.motto div:last-child{text-align:right}
+.motto small{font-size:.72em}
+.go{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);background:#1658a8;color:#fff;border:0;border-radius:24px;padding:11px 26px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(22,88,168,.35)}
+.lock{position:absolute;left:8%;right:8%;bottom:3vh;background:#fff;border-radius:14px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.18);display:none}
+.lock p{font-size:13px;color:#555;margin-bottom:8px}
+.lock input{width:100%;height:46px;border:1px solid #bcd;border-radius:8px;padding:0 12px;font-size:16px}
+.lock button{width:100%;height:46px;margin-top:8px;border:0;border-radius:8px;background:#1658a8;color:#fff;font-size:15px;font-weight:700}
+.lock .err{color:#d33;font-size:12px;margin-top:6px;min-height:16px}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.fl{animation:fl 4s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div class="door" id="door">
+ <div class="ttl">홍익인간</div>
+ <div class="han">[ 弘 益 人 間 ]</div>
+ <div class="scene">
+  <svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMid meet">
+   <!-- 작은 구름 -->
+   <g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9">
+    <path d="M40 70 h30 M52 62 h26"/><path d="M320 52 h34 M334 44 h22"/><path d="M300 110 h40 M310 102 h20"/><path d="M60 130 h28"/>
+   </g>
+   <!-- 산 -->
+   <path d="M0 230 C30 180 60 175 95 205 C120 170 150 168 175 200 L175 260 L0 260Z" fill="#8fcfb4"/>
+   <path d="M225 205 C255 165 290 170 310 195 C340 165 375 175 400 205 L400 260 L225 260Z" fill="#8fcfb4"/>
+   <path d="M0 245 C40 215 70 215 110 240 L110 260 L0 260Z" fill="#6bb898"/>
+   <path d="M300 240 C330 215 370 212 400 235 L400 260 L300 260Z" fill="#6bb898"/>
+   <!-- 해 -->
+   <circle cx="200" cy="120" r="70" fill="#fff6d8" opacity=".75"/>
+   <circle cx="200" cy="120" r="46" fill="#ffe9a6" opacity=".9"/>
+   <!-- 천부인: 거울 · 방울 · 검 -->
+   <g class="fl">
+    <circle cx="200" cy="120" r="24" fill="#c9a24a" stroke="#8a6a1f" stroke-width="3"/>
+    <circle cx="200" cy="120" r="14" fill="none" stroke="#8a6a1f" stroke-width="2"/>
+    <circle cx="200" cy="120" r="4" fill="#8a6a1f"/>
+    <g fill="#9b8a5a"><circle cx="132" cy="120" r="6"/><circle cx="122" cy="110" r="5"/><circle cx="142" cy="110" r="5"/><circle cx="122" cy="130" r="5"/><circle cx="142" cy="130" r="5"/><rect x="130" y="130" width="4" height="40" rx="2"/></g>
+    <path d="M268 78 L276 100 L274 160 L262 160 L260 100Z" fill="#9aa39a" stroke="#6d756d" stroke-width="2"/><rect x="258" y="158" width="20" height="6" rx="2" fill="#6d756d"/>
+   </g>
+   <!-- 큰 구름 -->
+   <g fill="#fff">
+    <ellipse cx="200" cy="262" rx="190" ry="40" fill="#f4eee8"/>
+    <circle cx="105" cy="238" r="42"/><circle cx="170" cy="215" r="55"/><circle cx="240" cy="218" r="52"/><circle cx="300" cy="240" r="40"/>
+    <ellipse cx="200" cy="255" rx="170" ry="34"/>
+   </g>
+  </svg>
+ </div>
+ <div class="motto"><div>널리 인간<small>을</small></div><div>이롭게 한다</div></div>
+ <button class="go" id="go">들어가기</button>
+ <div class="lock" id="lock"><p>🔒 주인장 전용이에요. 비밀번호를 넣어 주세요. (이 폰에 한 번만)</p><input id="pw" type="password" autocomplete="current-password"><button id="ok">열기</button><div class="err" id="err"></div></div>
+</div>
+<script src="hongik.enc.js?v=1"></script>
+<script>
+(function(){
+var KEY="hongik.pw";
+function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function open(pw){
+  var E=window.HONGIK_ENC, enc=new TextEncoder();
+  var base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  var key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(E.s),iterations:E.n,hash:"SHA-256"},base,{name:"AES-CBC",length:256},false,["decrypt"]);
+  var out=await crypto.subtle.decrypt({name:"AES-CBC",iv:b64(E.i)},key,b64(E.d));
+  var html=new TextDecoder().decode(out);
+  if(html.indexOf("<!DOCTYPE")!==0) throw new Error("bad");
+  return html;
+}
+function run(html){
+  html=html.replace("<script>","<script>window.HONGIK_EXIT='./';");
+  document.open();document.write(html);document.close();
+}
+async function tryOpen(pw,silent){
+  try{var h=await open(pw);localStorage.setItem(KEY,pw);
+      var ic=JSON.parse(localStorage.getItem("exclDanji.hongik")||"0");if(!ic)localStorage.setItem("exclDanji.hongik","1");
+      run(h);}
+  catch(e){if(silent){localStorage.removeItem(KEY);ask()}else document.getElementById("err").textContent="비밀번호가 맞지 않아요."}
+}
+function ask(){document.getElementById("go").style.display="none";document.getElementById("lock").style.display="block"}
+document.getElementById("go").onclick=function(){var p=localStorage.getItem(KEY);if(p)tryOpen(p,true);else ask()};
+document.getElementById("ok").onclick=function(){tryOpen(document.getElementById("pw").value,false)};
+document.getElementById("pw").onkeydown=function(e){if(e.key==="Enter")document.getElementById("ok").click()};
+if(!window.HONGIK_ENC){document.getElementById("go").textContent="준비 중";}
+})();
+</script>
+</body>
+</html>
