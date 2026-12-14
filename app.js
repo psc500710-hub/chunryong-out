@@ -1050,7 +1050,7 @@
     { k: 'paste', name: '붙여넣기', ic: '📋' }, { k: 'code', name: '현관 비번', ic: '🔑' },
     { k: 'here', name: '여기 제외', ic: '📍' }, { k: 'torch', name: '손전등', ic: '🔦' },
     { k: 'money', name: '수입 장부', ic: '💰' }, { k: 'list', name: '내 목록', ic: '📝' }, { k: 'share', name: '나누기·QR', ic: '📱' },
-    { k: 'wx', name: '날씨·비', ic: '🌦' }, { k: 'gas', name: '주변 주유소', ic: '⛽' },
+    { k: 'wx', name: '날씨·비', ic: '🌦' }, { k: 'lotto', name: '로또 번호', ic: '🎱' }, { k: 'gas', name: '주변 주유소', ic: '⛽' },
     { k: 'help', name: '도움말', ic: '❓' },
     { k: 'set', name: '설정', ic: '⚙️' }, { k: 'home', name: '첫 화면', ic: '🏠' }
   ];
@@ -1132,12 +1132,17 @@
   // ---------- 🏠 첫 화면 = 폰 홈 화면처럼 아이콘 ----------
   var HOME_KEY = 'exclDanji.home.v1', homeSel;
   try { homeSel = JSON.parse(localStorage.getItem(HOME_KEY)); } catch (e) { homeSel = null; }
-  if (!Array.isArray(homeSel)) homeSel = ['f:cam', 'f:check', 'f:nav', 'f:money', 'f:wx', 'f:gas', 'f:code', 'f:list',
+  if (!Array.isArray(homeSel)) homeSel = ['f:lotto', 'f:cam', 'f:check', 'f:nav', 'f:money', 'f:wx', 'f:gas', 'f:code', 'f:list',
     'a:com.woowahan.bros', 'a:com.coupang.mobile.eats.courier', 'a:com.nhn.android.nmap', 'f:here', 'f:share', 'f:help', 'f:set'];
   var HCOL = { 'f:cam': '#2b4a6f', 'f:check': '#7a2a22', 'f:nav': '#2f6b4f', 'f:money': '#9a6a12', 'f:wx': '#0f6e56', 'f:gas': '#a5521b',
     'f:code': '#5b4a7a', 'f:list': '#44546a', 'f:here': '#8a3b55', 'f:share': '#2d6f80', 'f:help': '#6b6b66', 'f:set': '#55524c',
-    'f:paste': '#44546a', 'f:torch': '#6b5a1f', 'f:home': '#1d2b45', 'f:hongik': '#cfe4fa' };
+    'f:paste': '#44546a', 'f:lotto': '#b8860b', 'f:torch': '#6b5a1f', 'f:home': '#1d2b45', 'f:hongik': '#cfe4fa' };
   function saveHome() { localStorage.setItem(HOME_KEY, JSON.stringify(homeSel)); }
+  // 🎱 로또 번호 (2026-12-15 사용자: "카메라 앞에 배치해주고") — 이미 첫 화면을 쓰던 폰에도 한 번 카메라 앞에 넣어 줌
+  if (!localStorage.getItem('exclDanji.home.lotto')) {
+    if (homeSel.indexOf('f:lotto') < 0) { var ci = homeSel.indexOf('f:cam'); homeSel.splice(ci >= 0 ? ci : 0, 0, 'f:lotto'); }
+    localStorage.setItem('exclDanji.home.lotto', '1'); saveHome();
+  }
   function renderHome() {
     homeSel = homeSel.filter(find);
     var badge = { 'f:list': items.length, 'f:code': codes.length };
