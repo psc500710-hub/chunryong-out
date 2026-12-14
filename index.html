@@ -7,17 +7,17 @@
 <meta name="description" content="배다른민족 — 배달 라이더용 제외 단지(천룡인 아파트) 확인 도우미">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=31" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=31">
+<link rel="icon" href="icon.svg?v=32" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body class="at-home">
 <header class="top">
-  <h1><img src="icon.svg?v=31" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
+  <h1><img src="icon.svg?v=32" alt="" class="logo"> 배다른민족 <small class="sub">제외 단지 확인</small></h1>
   <nav class="tabs" role="tablist">
     <button class="tab home" data-tab="home" title="첫 화면(큰 단추 모음)으로 가요" aria-label="첫 화면">🏠</button>
     <button class="tab" data-tab="check" title="배달 주소가 내 제외 단지(천룡인 아파트)인지 확인해요">👑 확인</button>
@@ -32,7 +32,7 @@
   <!-- 첫 화면 -->
   <section id="tab-home" class="pane on">
     <div class="hm-top">
-      <img src="icon.svg?v=31" alt="" class="hm-logo">
+      <img src="icon.svg?v=32" alt="" class="hm-logo">
       <div class="hm-name">배다른민족</div>
       <small>라이더를 위한 도우미 · 배달 앱은 건드리지 않아요</small>
     </div>
@@ -144,6 +144,49 @@
       <button type="button" id="mCsv" title="장부를 엑셀에서 열 수 있는 파일(CSV)로 저장해요">📊 엑셀 파일로 저장</button>
     </div>
     <p class="note">※ 장부는 이 폰에만 저장돼요. 배달 앱 금액을 자동으로 가져오지는 않아요(배달 앱은 건드리지 않아요).</p>
+  </section>
+
+  <!-- 🎱 로또 번호 (2026-12-15) -->
+  <section id="tab-lotto" class="pane">
+    <h2>🎱 로또 번호 만들기 <small class="note">한 세트 = 5게임</small></h2>
+    <div id="ltHow" class="chips lhowpick" title="번호를 뽑는 방식을 골라요"></div>
+    <p class="note" id="ltHowNote"></p>
+    <label class="chk" title="바로 지난 회차 당첨번호 6개는 나오지 않게 해요"><input type="checkbox" id="ltNoLast"> 지난 회차 당첨번호 빼기</label>
+    <div id="ltSet" class="lset"></div>
+    <button type="button" id="ltGo" class="big" title="1~45 중 6개씩, 5게임(한 세트)을 새로 만들어요">🎱 한 세트 만들기 (5게임)</button>
+    <div class="row two">
+      <button type="button" id="ltCopy" title="이 세트 번호를 글자로 복사해요 (카톡 · 메모에 붙여 넣기)">📋 복사</button>
+      <button type="button" id="ltSave" title="이 세트를 이 폰 기록에 저장해요 (최근 30세트)">💾 저장</button>
+    </div>
+    <details class="lopt">
+      <summary title="꼭 넣을 번호 · 뺄 번호를 골라요 (안 골라도 돼요)">⚙ 번호 고르기 (꼭 넣기 · 빼기)</summary>
+      <div id="ltMode" class="chips">
+        <button type="button" class="chip on" data-m="fix" title="누르는 번호를 5게임 모두에 꼭 넣어요 (5개까지)">✅ 꼭 넣기</button>
+        <button type="button" class="chip" data-m="ban" title="누르는 번호는 나오지 않게 해요">🚫 빼기</button>
+        <button type="button" class="chip" id="ltReset" title="고른 번호를 모두 풀어요">↺ 모두 풀기</button>
+      </div>
+      <div id="ltPick" class="lpick"></div>
+      <p class="note" id="ltPickN"></p>
+    </details>
+    <h2>📊 가장 많이 나온 번호 순서</h2>
+    <p id="ltLast" class="llast"></p>
+    <div id="ltRankKind" class="chips">
+      <button type="button" class="chip on" data-k="main" title="1등 당첨번호(본번호 6개)에 많이 나온 순서">🥇 1등 번호</button>
+      <button type="button" class="chip" data-k="bonus" title="2등을 가르는 보너스 번호에 많이 나온 순서">🥈 2등 보너스</button>
+      <button type="button" class="chip" data-k="total" title="본번호 6개 + 보너스를 모두 더해 많이 나온 순서">➕ 토탈</button>
+    </div>
+    <div id="ltRankWin" class="chips">
+      <button type="button" class="chip on" data-w="0" title="1회부터 지금까지 전체로 세요">역대 전체</button>
+      <button type="button" class="chip" data-w="100" title="최근 100회만 세요">최근 100회</button>
+      <button type="button" class="chip" data-w="20" title="최근 20회만 세요">최근 20회</button>
+    </div>
+    <p class="note" id="ltRankNote"></p>
+    <ol id="ltRank" class="lrank"></ol>
+    <h2>🔢 자리별 많이 나온 번호 <small class="note">작은 수부터 줄 세운 순서 · 자리마다 1~3위</small></h2>
+    <ul id="ltPos" class="lpos"></ul>
+    <h2>저장한 세트</h2>
+    <ul id="ltHist" class="lhist"></ul>
+    <p class="note">※ 폰의 안전한 무작위 수로 뽑아요. 재미로 쓰는 것이고 당첨을 보장하지 않아요. 기록은 이 폰에만 있어요.</p>
   </section>
 
   <!-- ⚙ 설정 -->
@@ -360,7 +403,9 @@
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>
-<script src="qr.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="qr.js?v=32"></script>
+<script src="app.js?v=32"></script>
+<script src="lotto_data.js?v=32"></script>
+<script src="lotto.js?v=32"></script>
 </body>
 </html>
