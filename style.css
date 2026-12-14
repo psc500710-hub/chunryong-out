@@ -251,3 +251,27 @@ body.hdragging .hm-g2 button{animation:hwig .25s infinite alternate}
 .hghost img{width:44px;height:44px}
 body.hdragging::after{content:"◀ 여기 놓으면\A옆 바로가기";white-space:pre;position:fixed;right:0;top:30%;bottom:30%;width:62px;z-index:80;background:rgba(29,43,69,.75);color:#fff;font-size:11.5px;text-align:center;display:flex;align-items:center;justify-content:center;border-radius:14px 0 0 14px;border:2px dashed #ffd23c}
 body.hdragging.hdrop-side::after{background:rgba(47,107,79,.95)}
+/* 🎱 로또 번호 (2026-12-15) — 공 색: 1~10 노랑 · 11~20 파랑 · 21~30 빨강 · 31~40 회색 · 41~45 초록 */
+.lset{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fffdf5;min-height:60px}
+.lhow{font-size:13px;color:var(--sub);margin-bottom:4px}
+.lrow{display:flex;align-items:center;gap:6px;margin:6px 0}
+.lrow b{width:18px;color:var(--sub);font-size:14px}
+.lb{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;font-weight:800;font-size:16px;color:#fff;
+  box-shadow:inset -3px -4px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.35);flex:0 0 auto;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.lrow.sm .lb,.lrank .lb,.llast .lb,.lpos .lb{width:28px;height:28px;font-size:13px}
+.lb.y{background:#f2b705}.lb.b{background:#2f7fd8}.lb.r{background:#e2473b}.lb.g{background:#8a8f98}.lb.e{background:#3fa34d}
+.lhowpick .chip{font-size:13px;padding:7px 10px}
+.lpick{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:8px 0}
+.lpick button{padding:6px 0;font-size:14px;border-radius:8px}
+.lpick button.fix{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.lpick button.ban{background:#9e9e9e;color:#fff;text-decoration:line-through;border-color:#9e9e9e}
+.llast{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px}.lplus{color:var(--sub);margin:0 2px}
+.lrank,.lpos,.lhist{list-style:none;padding:0;margin:6px 0}
+.lrank li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed #eee}
+.lr-i{width:44px;font-size:13px;color:var(--sub);text-align:right}
+.lr-bar{flex:1;height:10px;background:#f1f1f1;border-radius:5px;overflow:hidden}.lr-bar i{display:block;height:100%;background:#d9a400;border-radius:5px}
+.lr-n{width:56px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.lpos li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #eee}.lpos small{color:var(--sub);font-size:12px;margin-right:6px}
+.lhist li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+.lh-t{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}.lh-t .mini{margin-left:auto}
+.lopt{margin:10px 0}.lopt summary{cursor:pointer;padding:6px 0;font-weight:700}
