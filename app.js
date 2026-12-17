@@ -1327,8 +1327,13 @@
     if (e.target.closest('[data-wx=close]') || e.target === this) this.close();
     if (e.target.closest('[data-wx=kma]')) { this.close(); launchApp('kr.go.kma.weatherapp'); }
   });
-  // ---------- ⛽ 주변 주유소 (카카오맵에서 '주유소' 검색 · 지도 앱을 열기만 함) ----------
-  function gasNear() {
+  // ---------- ⛽ 주변 주유소 ----------
+  //   2026-12-17 사용자: "주유소마다 가격비교하는 것도 넣어줘" → 창에서 주변 주유소 기름값을 싼 순서 · 가까운 순서로 비교
+  //   값은 오피넷(한국석유공사)에서 horogos.com/api/gas 가 받아 줌 · 위치는 약 100m 단위로만 보냄 · 못 받으면 예전처럼 카카오맵
+  var GAS_API = 'https://horogos.com/api/gas', GAS_KEY = 'exclDanji.gas.v1';
+  var gasSt = { fuel: 'B027', sort: '1', r: '3000' };
+  try { var gs = JSON.parse(localStorage.getItem(GAS_KEY)); if (gs && gs.fuel) gasSt = gs; } catch (e) {}
+  function gasMap() {
     var web = 'https://m.map.kakao.com/actions/searchView?q=' + encodeURIComponent('주유소');
     if (!/android/i.test(navigator.userAgent)) { window.open(web, '_blank'); return; }
     toast('⛽ 카카오맵에서 주변 주유소를 열어요');
@@ -1336,6 +1341,51 @@
       location.href = 'intent://search?q=' + encodeURIComponent('주유소') + pp + '#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
     });
   }
+  function gasMark() {
+    [].forEach.call($('gasFuel').children, function (b) { b.classList.toggle('on', b.dataset.fuel === gasSt.fuel); });
+    [].forEach.call($('gasOpt').querySelectorAll('[data-sort]'), function (b) { b.classList.toggle('on', b.dataset.sort === gasSt.sort); });
+    $('gasR').value = gasSt.r;
+  }
+  var gasList = [];
+  function gasNear() {
+    gasMark(); if (!$('gasDlg').open) $('gasDlg').showModal();
+    try { localStorage.setItem(GAS_KEY, JSON.stringify(gasSt)); } catch (e) {}
+    $('gasBody').innerHTML = '<p class="note">📍 위치 찾는 중…</p>';
+    quickPos().then(function (p) {
+      $('gasBody').innerHTML = '<p class="note">⛽ 기름값 받는 중…</p>';
+      return fetch(GAS_API + '?lat=' + p.lat.toFixed(3) + '&lng=' + p.lng.toFixed(3) + '&fuel=' + gasSt.fuel + '&sort=' + gasSt.sort + '&r=' + gasSt.r)
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+    }).then(function (j) {
+      gasList = j.list || [];
+      if (!gasList.length) { $('gasBody').innerHTML = '<p class="note">' + (+gasSt.r / 1000) + 'km 안에 ' + escH(j.fuelName) + ' 파는 주유소가 없어요. 거리를 늘려 보세요.</p>'; return; }
+      var prices = gasList.map(function (s) { return s.price; }), lo = Math.min.apply(null, prices),
+        avg = Math.round(prices.reduce(function (a, b) { return a + b; }, 0) / prices.length);
+      $('gasBody').innerHTML = '<p class="note">' + escH(j.fuelName) + ' · ' + gasList.length + '곳 · 가장 싼 곳 <b>' + fmt(lo) + '원</b> · 평균 ' + fmt(avg) + '원</p>' +
+        '<ul class="gas-list">' + gasList.map(function (s, i) {
+          var d = s.price - lo;
+          return '<li data-i="' + i + '"' + (s.price === lo ? ' class="best"' : '') + '><span class="rk">' + (s.price === lo ? '👑' : i + 1) + '</span>' +
+            '<span class="nm"><b>' + escH(s.name) + '</b><small>' + escH(s.brand) + ' · ' + (s.dist >= 1000 ? (s.dist / 1000).toFixed(1) + 'km' : s.dist + 'm') + '</small></span>' +
+            '<span class="pr">' + fmt(s.price) + '원<small class="' + (d ? 'up' : '') + '">' + (d ? '+' + fmt(d) + '원' : '최저') + '</small></span></li>';
+        }).join('') + '</ul><p class="note">누르면 그 주유소로 길안내 · 자료: ' + escH(j.src || '오피넷') + ' (값은 조금 늦을 수 있어요)</p>';
+    }).catch(function (err) {
+      var m = err && err.code ? placeError(err) : (err && err.error === 'nokey' ? '기름값 비교는 준비 중이에요 (오피넷 열쇠 넣기 전).' : '기름값을 못 받았어요. 인터넷을 확인하고 다시 눌러 주세요.');
+      $('gasBody').innerHTML = '<p class="note">' + m + '</p><p class="note">아래 <b>지도에서 보기</b>로 카카오맵을 열 수 있어요.</p>';
+    });
+  }
+  $('gasDlg').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest('[data-gas=close]') || t === this) { this.close(); return; }
+    if (t.closest('[data-gas=map]')) { this.close(); gasMap(); return; }
+    var f = t.closest('[data-fuel]'); if (f) { gasSt.fuel = f.dataset.fuel; gasNear(); return; }
+    var o = t.closest('[data-sort]'); if (o) { gasSt.sort = o.dataset.sort; gasNear(); return; }
+    var li = t.closest('.gas-list li'); if (li) {
+      var s = gasList[+li.dataset.i]; if (!s) return;
+      var web = 'https://map.kakao.com/link/to/' + encodeURIComponent(s.name) + ',' + s.lat + ',' + s.lng;
+      if (/android/i.test(navigator.userAgent)) location.href = 'intent://route?ep=' + s.lat + ',' + s.lng + '&by=CAR#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+      else window.open(web, '_blank');
+    }
+  });
+  $('gasR').addEventListener('change', function () { gasSt.r = this.value; gasNear(); });
   $('sdEdit').onclick = function () { sideOpen(false); showTab('set'); setTimeout(function () { $('sideSelList').scrollIntoView({ block: 'start' }); }, 50); };
   $('tab-set').addEventListener('click', function (e) {
     var pb = e.target.closest('[data-pin]'); if (pb) { togglePin(pb.dataset.pin); return; }

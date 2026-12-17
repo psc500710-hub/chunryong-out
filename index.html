@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="배다른민족">
 <meta name="application-name" content="배다른민족">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body class="at-home">
 <header class="top">
@@ -389,6 +389,25 @@
   </div>
 </dialog>
 
+<!-- ⛽ 주변 주유소 기름값 비교 (2026-12-17 사용자: "주유소마다 가격비교") -->
+<dialog id="gasDlg">
+  <div class="wxbox gasbox">
+    <h2>⛽ 주변 주유소 기름값</h2>
+    <div class="gas-tabs" id="gasFuel">
+      <button type="button" data-fuel="B027" class="on">휘발유</button><button type="button" data-fuel="D047">경유</button><button type="button" data-fuel="K015">LPG</button><button type="button" data-fuel="B034">고급</button>
+    </div>
+    <div class="gas-tabs gas-sub" id="gasOpt">
+      <button type="button" data-sort="1" class="on">싼 순서</button><button type="button" data-sort="2">가까운 순서</button>
+      <select id="gasR" title="찾는 거리"><option value="1000">1km</option><option value="3000" selected>3km</option><option value="5000">5km</option></select>
+    </div>
+    <div id="gasBody"></div>
+    <div class="row">
+      <button type="button" data-gas="map" title="카카오맵에서 주변 주유소를 열어요">지도에서 보기</button>
+      <button type="button" data-gas="close" class="primary" title="주유소 창을 닫아요">닫기</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- 🧭 길안내 내비 고르기 -->
 <dialog id="navDlg">
   <div class="navpick">
@@ -404,7 +423,7 @@
 
 <div id="toast" class="toast" role="status"></div>
 <script src="qr.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 <script src="lotto_data.js?v=32"></script>
 <script src="lotto.js?v=32"></script>
 </body>

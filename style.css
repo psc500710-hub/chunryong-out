@@ -275,3 +275,17 @@ body.hdragging.hdrop-side::after{background:rgba(47,107,79,.95)}
 .lhist li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
 .lh-t{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}.lh-t .mini{margin-left:auto}
 .lopt{margin:10px 0}.lopt summary{cursor:pointer;padding:6px 0;font-weight:700}
+/* ⛽ 주변 주유소 기름값 비교 (2026-12-17) */
+.gasbox{max-width:420px;width:92vw}
+.gas-tabs{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap;align-items:center}
+.gas-tabs button{flex:1;min-width:56px;padding:8px 4px;border:1.5px solid #d6c9a8;border-radius:10px;background:#fff;font-weight:700;font-size:15px}
+.gas-tabs button.on{background:#b5541c;border-color:#b5541c;color:#fff}
+.gas-sub button{font-size:13px;padding:6px 4px}.gas-sub select{padding:6px;border-radius:10px;border:1.5px solid #d6c9a8;font-size:13px}
+.gas-list{list-style:none;margin:6px 0;padding:0;max-height:52vh;overflow:auto}
+.gas-list li{display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:10px;background:#f6f3ea;margin-bottom:6px;cursor:pointer}
+.gas-list li.best{background:#fff2d6;outline:2px solid #e3a21a}
+.gas-list .rk{flex:0 0 22px;font-weight:900;color:#b5541c;text-align:center}
+.gas-list .nm{flex:1;min-width:0}.gas-list .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gas-list .nm small{color:#777}
+.gas-list .pr{text-align:right;font-weight:900;font-size:18px;white-space:nowrap}.gas-list .pr small{display:block;font-size:11px;font-weight:700;color:#2b8a3e}
+.gas-list .pr small.up{color:#c92a2a}
